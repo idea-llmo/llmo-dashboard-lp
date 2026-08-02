@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLMO Dashboard とは｜AIに「選ばれる」を、測って・設計する2枚のダッシュボード</title>
+<meta name="description" content="生成AIが企業・サービスをどう推奨しているかをモニタリングし、ルールメイクで推奨基準そのものを設計する。IDEATECH の LLMO Dashboard（Monitoring / Strategy）の全シートを実画面つきで解説。">
+<meta property="og:title" content="LLMO Dashboard とは｜AIに「選ばれる」を、測って・設計する">
+<meta property="og:description" content="Monitoring と Strategy、2枚のダッシュボードの中身を実画面つきで構造的に解説。">
+<meta property="og:type" content="website">
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --ink:#1a1a1a; --ink2:#565a63; --ink3:#8a8d93;
+  --line:#e2e5ea; --line2:#d9d9d9; --blue:#0017c1; --blue-soft:#eef0fb; --blue-mid:#7986cb;
+  --up:#0a8054; --down:#c0392b; --warn:#b86a00; --amber:#fff8e8; --amber-line:#f0d9a8;
+  --maxw:1080px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;
+  font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:var(--blue)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+/* ---------- top nav ---------- */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:18px;height:56px}
+.tb-logo{font-weight:800;font-size:14px;letter-spacing:.02em;white-space:nowrap}
+.tb-logo span{color:var(--blue)}
+.tb-nav{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;flex:1}
+.tb-nav::-webkit-scrollbar{display:none}
+.tb-nav a{font-size:12.5px;color:var(--ink2);text-decoration:none;white-space:nowrap;padding:4px 0;border-bottom:2px solid transparent}
+.tb-nav a:hover{color:var(--blue);border-color:var(--blue)}
+
+/* ---------- hero ---------- */
+.hero{background:linear-gradient(180deg,#fff 0%,#fbfbfd 60%,var(--bg) 100%);border-bottom:1px solid var(--line);padding:72px 0 56px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.08em;
+  color:var(--blue);background:var(--blue-soft);border:1px solid #dde1f7;border-radius:100px;padding:5px 14px;margin-bottom:22px}
+h1{font-size:clamp(26px,4.4vw,42px);line-height:1.4;margin:0 0 20px;letter-spacing:-.02em;font-weight:800}
+h1 .hl{color:var(--blue)}
+.hero-lead{font-size:16px;color:var(--ink2);max-width:760px;margin:0 0 34px}
+.hero-lead strong{color:var(--ink);font-weight:700}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 34px}
+.hstat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.hstat .n{font-size:26px;font-weight:800;color:var(--blue);line-height:1.2;letter-spacing:-.02em}
+.hstat .l{font-size:11.5px;color:var(--ink2);line-height:1.65;margin-top:6px}
+.hstat .s{font-size:10.5px;color:var(--ink3);margin-top:4px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:9px;text-decoration:none;border-radius:8px;padding:13px 22px;font-size:13.5px;font-weight:700;transition:.15s}
+.btn-p{background:var(--blue);color:#fff}
+.btn-p:hover{background:#0011a0}
+.btn-s{background:#fff;color:var(--ink);border:1px solid var(--line2)}
+.btn-s:hover{border-color:var(--blue);color:var(--blue)}
+.btn .tag{font-size:10px;font-weight:700;opacity:.7}
+
+/* ---------- section ---------- */
+section{padding:76px 0;border-bottom:1px solid var(--line)}
+section.alt{background:#fff}
+.sec-num{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--blue);margin-bottom:10px}
+h2{font-size:clamp(21px,3vw,30px);line-height:1.45;margin:0 0 14px;letter-spacing:-.015em;font-weight:800}
+.sec-lead{font-size:15px;color:var(--ink2);max-width:800px;margin:0 0 40px}
+h3{font-size:19px;margin:48px 0 12px;font-weight:800;letter-spacing:-.01em}
+h3:first-of-type{margin-top:0}
+h4{font-size:15px;margin:0 0 8px;font-weight:700}
+p{margin:0 0 16px}
+
+/* ---------- generic blocks ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px}
+.card.b{border-left:3px solid var(--blue)}
+.card p:last-child{margin-bottom:0}
+.card .k{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--blue);margin-bottom:8px}
+.muted{color:var(--ink2);font-size:13.5px;line-height:1.85}
+.small{font-size:12.5px;color:var(--ink3);line-height:1.8}
+.callout{background:var(--amber);border:1px solid var(--amber-line);border-left:3px solid var(--warn);border-radius:8px;padding:18px 20px;margin:22px 0;font-size:14px}
+.callout strong{color:#8a5000}
+.quote{background:var(--blue-soft);border-left:3px solid var(--blue);border-radius:0 8px 8px 0;padding:18px 22px;margin:22px 0;font-size:15px;font-weight:600;line-height:1.8}
+
+/* ---------- figure ---------- */
+figure{margin:22px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(20,25,60,.05)}
+figure .bar{display:flex;align-items:center;gap:7px;padding:9px 13px;background:#f7f8fa;border-bottom:1px solid var(--line)}
+figure .dot{width:9px;height:9px;border-radius:50%;background:#dfe2e8}
+figure .cap{font-size:11px;color:var(--ink3);margin-left:8px;letter-spacing:.01em}
+figure img{width:100%}
+figcaption{font-size:12px;color:var(--ink2);padding:11px 15px;border-top:1px solid var(--line);background:#fcfcfd;line-height:1.75}
+
+/* ---------- sheet list ---------- */
+.sheets{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);margin:26px 0 8px}
+.sheet-grp{display:flex;align-items:center;gap:10px;padding:11px 18px;background:#f5f6fa;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--ink2);letter-spacing:.02em}
+.sheet-row{display:grid;grid-template-columns:74px 1fr 1.35fr;gap:16px;padding:13px 18px;border-bottom:1px solid var(--line);align-items:start}
+.sheet-row:last-child{border-bottom:0}
+.sheet-row .id{font-size:11px;font-weight:800;color:var(--blue);background:var(--blue-soft);border-radius:4px;padding:3px 0;text-align:center}
+.sheet-row .nm{font-size:13.5px;font-weight:700;line-height:1.6}
+.sheet-row .ds{font-size:12.5px;color:var(--ink2);line-height:1.75}
+@media(max-width:760px){.sheet-row{grid-template-columns:64px 1fr}.sheet-row .ds{grid-column:1/-1}}
+
+/* ---------- detail block ---------- */
+.detail{border-top:1px solid var(--line);padding-top:38px;margin-top:38px}
+.detail:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.dhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.dhead .did{font-size:11.5px;font-weight:800;color:#fff;background:var(--blue);border-radius:4px;padding:3px 9px;letter-spacing:.03em}
+.dhead .dnm{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.dsrc{font-size:11.5px;color:var(--ink3);margin-bottom:16px}
+.dsrc b{color:var(--ink2);font-weight:700}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 0}
+.qa .q{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.qa .q .t{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--blue);margin-bottom:6px}
+.qa .q .c{font-size:12.5px;color:var(--ink2);line-height:1.8}
+
+/* ---------- flow ---------- */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:28px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.flow .st{padding:22px 20px;border-right:1px solid var(--line);position:relative}
+.flow .st:last-child{border-right:0}
+.flow .st .n{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:11px}
+.flow .st .t{font-size:14px;font-weight:800;margin-bottom:7px}
+.flow .st .d{font-size:12px;color:var(--ink2);line-height:1.8}
+@media(max-width:860px){.flow{grid-template-columns:1fr 1fr}.flow .st{border-bottom:1px solid var(--line)}}
+
+/* ---------- 2col compare ---------- */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}
+.duo .col{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px}
+.duo .col.m{border-top:3px solid var(--blue)}
+.duo .col.s{border-top:3px solid #b8860b}
+.duo .col .lbl{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px}
+.duo .col h4{font-size:18px;margin-bottom:10px}
+.duo ul{margin:14px 0 0;padding-left:19px}
+.duo li{font-size:13px;color:var(--ink2);margin-bottom:7px;line-height:1.75}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px;margin:22px 0}
+th,td{padding:12px 15px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+th{background:#f5f6fa;font-weight:800;font-size:12px;color:var(--ink2);letter-spacing:.02em}
+tr:last-child td{border-bottom:0}
+td b{font-weight:700}
+
+/* ---------- faq ---------- */
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+summary{padding:16px 20px;font-size:14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:14px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--blue);font-weight:800;font-size:17px;line-height:1}
+details[open] summary::after{content:"−"}
+details .body{padding:0 20px 18px;font-size:13.5px;color:var(--ink2);line-height:1.9}
+
+/* ---------- cta ---------- */
+.cta{background:var(--blue);color:#fff;padding:66px 0;border:0}
+.cta h2{color:#fff}
+.cta .sec-lead{color:rgba(255,255,255,.82)}
+.cta .btn-p{background:#fff;color:var(--blue)}
+.cta .btn-p:hover{background:#eef0fb}
+.cta .btn-s{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.cta .btn-s:hover{border-color:#fff;color:#fff;background:rgba(255,255,255,.08)}
+
+footer{padding:36px 0;font-size:12px;color:var(--ink3);text-align:center}
+
+@media(max-width:900px){
+  .grid2,.grid3,.grid4,.duo,.qa{grid-template-columns:1fr}
+  .hero-stats{grid-template-columns:1fr 1fr}
+  section{padding:56px 0}
+  .hero{padding:52px 0 44px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <div class="tb-logo">LLMO <span>Dashboard</span></div>
+  <nav class="tb-nav">
+    <a href="#why">なぜ必要か</a>
+    <a href="#overview">全体像</a>
+    <a href="#monitoring">Monitoring</a>
+    <a href="#strategy">Strategy</a>
+    <a href="#rulemake">ルールメイク</a>
+    <a href="#ops">運用</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+</div></div>
+
+<!-- ======================= HERO ======================= -->
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">IDEATECH ／ LLMO DASHBOARD</div>
+  <h1>AIが自社を<span class="hl">どう語っているか</span>を測り、<br>AIの<span class="hl">推奨基準そのもの</span>を設計する。</h1>
+  <p class="hero-lead">
+    検索の1位を取っても、AIの回答に名前が出なければ検討の土俵に上がれない時代になりました。
+    LLMO Dashboard は、<strong>「いまAIにどう推奨されているか」を毎月定点観測する Monitoring</strong> と、
+    <strong>「AIの選定基準に自社を組み込む打ち手を設計する Strategy」</strong>の2枚構成。
+    現状把握・課題特定・打ち手・効果検証までを1本の線でつなぎます。
+  </p>
+
+  <div class="hero-stats">
+    <div class="hstat"><div class="n">約94%</div><div class="l">BtoB購買者が検討にAIを利用</div><div class="s">Forrester B2B Buyer調査（2025–2026）</div></div>
+    <div class="hstat"><div class="n">70–80%</div><div class="l">営業に会う前に終わっている調査の割合</div><div class="s">＝勝負は自社サイトに来てもらう前</div></div>
+    <div class="hstat"><div class="n">8割超</div><div class="l">AI回答の引用が「第三者が書いた信頼情報」由来</div><div class="s">Muck Rack「What is AI Reading?」（2026）</div></div>
+    <div class="hstat"><div class="n">約65%</div><div class="l">ChatGPTの最頻引用ページが高権威ドメイン（DR80+）由来</div><div class="s">参考：Ahrefs</div></div>
+  </div>
+
+  <div class="btns">
+    <a class="btn btn-p" href="https://hibiki-nabetani-ideatech.github.io/ideatech-llmo-dashboard/" target="_blank" rel="noopener">実物を見る：Monitoring <span class="tag">↗</span></a>
+    <a class="btn btn-s" href="https://hibiki-nabetani-ideatech.github.io/ideallmo-dashboard-strategy-risapy/" target="_blank" rel="noopener">実物を見る：Strategy <span class="tag">↗</span></a>
+  </div>
+  <p class="small" style="margin-top:16px">※ 本ページの画面はすべて IDEATECH 自社（リサピー®）版の実データを使用しています。</p>
+</div></header>
+
+<!-- ======================= WHY ======================= -->
+<section id="why"><div class="wrap">
+  <div class="sec-num">01 ／ BACKGROUND</div>
+  <h2>「検索で勝つ」から「AIの回答に入る」へ。<br>戦場が広域戦から局地戦に戻った。</h2>
+  <p class="sec-lead">
+    SEOの時代は、2〜3語のビッグキーワードで1位を取る「広域戦」でした。物量が効くため、資本力のある大手が有利です。
+    ところがAIには、ユーザーが深い悩みをそのまま投げます。「300名・給与システムと連携・打刻漏れが多い企業向けの勤怠管理」——
+    問いごとに独立した小さな戦場ができ、差別化で後発も勝てる「局地戦」に戻りました。
+  </p>
+
+  <div class="duo">
+    <div class="col m">
+      <div class="lbl">検索の時代 ＝ 広域戦</div>
+      <h4>物量がものを言う</h4>
+      <ul>
+        <li>広く浅く・ビッグキーワードで1位を狙う</li>
+        <li>被リンク・記事量など兵力数の二乗が効く</li>
+        <li>→ 資本力のある大手が有利</li>
+      </ul>
+    </div>
+    <div class="col s">
+      <div class="lbl">AIの時代 ＝ 局地戦</div>
+      <h4>差別化で後発も勝てる</h4>
+      <ul>
+        <li>業種・規模・既存ツール・課題・制約が問いに入る</li>
+        <li>AIは複数候補を並べる（1位でなく上位3〜5番手戦略）</li>
+        <li>→ 具体的な問いで「候補入り」を先に取る</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>ただし局地戦だけでは足りません。</strong>
+    「具体的な問いに合うこと（関連性）」と「信頼できる情報として見つかること（権威・露出）」は別レイヤーです。
+    AI回答の引用の8割超が第三者メディア由来で、最頻引用ページの約65%が高権威ドメイン。
+    関連性だけでは届かず、権威だけでは選ばれない。<strong>後発は二層を同時に設計する必要があります。</strong>
+  </div>
+
+  <h3>その設計を回すために、可視化されていないものが多すぎた</h3>
+  <div class="grid3">
+    <div class="card b"><div class="k">見えない ①</div><h4>AIが自社をどう説明しているか</h4><p class="muted">指名で聞かれたとき正しく説明されているか。誤情報や競合への流出は起きていないか。感覚でしか把握できていない。</p></div>
+    <div class="card b"><div class="k">見えない ②</div><h4>非指名の問いで推奨されているか</h4><p class="muted">「おすすめの〇〇会社は？」に自社は入っているか。どのLLMで、どのプロンプトで負けているか。競合と比べてどうか。</p></div>
+    <div class="card b"><div class="k">見えない ③</div><h4>それが事業成果に効いているか</h4><p class="muted">AI経由の流入・CVが何件あるのか。GA4の標準レポートでは「AI経由」を分解できず、成果が語れない。</p></div>
+  </div>
+  <p class="muted" style="margin-top:26px">
+    LLMO Dashboard は、この3つを毎月同じ物差しで測り、<b>「なぜ推奨されないのか」の構造的な原因</b>まで掘り下げ、
+    IDEATECH が得意とする<b>ルールメイク（＝選ばれる基準の設計）</b>に接続するために設計されています。
+  </p>
+</div></section>
+
+<!-- ======================= OVERVIEW ======================= -->
+<section id="overview" class="alt"><div class="wrap">
+  <div class="sec-num">02 ／ OVERVIEW</div>
+  <h2>Monitoring と Strategy、2枚で1セット。</h2>
+  <p class="sec-lead">片方だけでは回りません。Monitoring が「現在地と成果」を、Strategy が「そこへ至る打ち手」を担い、月次で往復します。</p>
+
+  <div class="duo">
+    <div class="col m">
+      <div class="lbl">① DASHBOARD / MONITORING</div>
+      <h4>現在地と成果を、毎月同じ物差しで測る</h4>
+      <p class="muted">サイトがLLMに拾われる状態か（基礎診断20項目）。AI経由でどれだけ流入・CVしたか。指名10＋非指名40プロンプト×4LLMで、いま誰が推奨されているか。第三者からのサイテーションはどれだけ積み上がったか。</p>
+      <ul>
+        <li>★ 更新サマリ（前月との差分／実績所感）</li>
+        <li>① 基礎診断（評点定義／サイト診断20項目）</li>
+        <li>② 結果指標：流入 (SS)／コンバージョン (CV)</li>
+        <li>③ 結果指標：指名／非指名プロンプト推奨状況・応答内容</li>
+        <li>④ 中間指標：サイテーション</li>
+        <li>⑤ AI TOPICS（主要AIの動向・利用者数・機能変遷）</li>
+      </ul>
+    </div>
+    <div class="col s">
+      <div class="lbl">② DASHBOARD / STRATEGY</div>
+      <h4>AIの推奨基準に、自社を組み込む打ち手を作る</h4>
+      <p class="muted">3つのペルソナごとに、AIが認識している強みとそのRTB（証拠）を棚卸し。LLMが実際に何を基準に・どの企業を推薦しているかを取得してマッピングし、「AI認知が弱く、自社が強い」空白＝ルールメイクの本命領域を特定します。</p>
+      <ul>
+        <li>①〜③-1 強みの言語化とRTB</li>
+        <li>①〜③-2 LLMの推薦基準と推薦企業（失敗軸／選定軸／おすすめ軸）</li>
+        <li>①〜③-3 AI認知マッピング（4象限）</li>
+        <li>①〜③-4 施策リスト（ルールメイク調査企画案ほか）</li>
+        <li>①〜③-5 ボイラープレート／リード文の改善案</li>
+        <li>④ IDEAナレッジ（実施施策／施策結果・定例コンサルティング）</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="st"><div class="n">1</div><div class="t">測る</div><div class="d">Monitoring で現在地を定量化。どのプロンプト・どのLLMで負けているかを特定する。</div></div>
+    <div class="st"><div class="n">2</div><div class="t">読み解く</div><div class="d">Strategy でLLMの推薦基準を取得し、AI認知と自社の強みを4象限にマッピング。空白を見つける。</div></div>
+    <div class="st"><div class="n">3</div><div class="t">仕掛ける</div><div class="d">ルールメイク調査で「選ばれる基準」を設計・発信。第三者メディア×構造化コンテンツの二層で展開。</div></div>
+    <div class="st"><div class="n">4</div><div class="t">検証する</div><div class="d">翌月の Monitoring で推奨状況・サイテーション・流入/CVの変化を確認し、1へ戻る。</div></div>
+  </div>
+</div></section>
+
+<!-- ======================= MONITORING ======================= -->
+<section id="monitoring"><div class="wrap">
+  <div class="sec-num">03 ／ DASHBOARD / MONITORING</div>
+  <h2>① Monitoring ─ 現状と成果を、毎月同じ物差しで。</h2>
+  <p class="sec-lead">
+    対象の企業・サービスが、いまLLMにどの程度・どんな文脈で推奨されており、その結果どれだけ流入・CVを得ているか。
+    そしてそれが月次でどう動いたか。あわせて、そもそもサイトがLLMに拾われる健康状態にあるか、
+    サイテーションがどれだけ積み上がっているかを同じ画面で追います。
+  </p>
+
+  <div class="sheets">
+    <div class="sheet-grp">★ 更新サマリ</div>
+    <div class="sheet-row"><div class="id">★</div><div class="nm">前月との差分</div><div class="ds">流入/CVの増減、推奨ステータス（⚫︎↔▲）の変化、指名プロンプト言及の変化、新規サイテーション。ここだけ見れば今月何が動いたかが分かる。</div></div>
+    <div class="sheet-row"><div class="id">★</div><div class="nm">当月の実績所感</div><div class="ds">①〜④の最新月をふまえた文章サマリ。細かいシートを開かずに状況と次の打ち手が掴める。</div></div>
+    <div class="sheet-grp">① 基礎診断</div>
+    <div class="sheet-row"><div class="id">①-1</div><div class="nm">評点定義</div><div class="ds">20項目を5点/3点/1点でどう採点するか、確認方法とあわせて定義。スコアの根拠を辿れる。</div></div>
+    <div class="sheet-row"><div class="id">①-2</div><div class="nm">サービスLP／公式サイト診断</div><div class="ds">A技術・アクセシビリティ／B権威性・信頼性（E-E-A-T）／Cコンテンツ適合性／D外部評価・サイテーション の4カテゴリ×5項目＝20項目を評価。</div></div>
+    <div class="sheet-grp">② 結果指標（SS・CV）</div>
+    <div class="sheet-row"><div class="id">②-1</div><div class="nm">流入指標 (SS)</div><div class="ds">サイト全体／オーガニック／AI経由の月次推移。LLM別・カテゴリ別の内訳と、指名検索数（GSCクリック）の推移。</div></div>
+    <div class="sheet-row"><div class="id">②-2</div><div class="nm">コンバージョン (CV)</div><div class="ds">全体CV／オーガニックCV／AI経由CVの月次推移とLLM別内訳。「流入元＋フォーム回答」の新定義で認知経路も捕捉。</div></div>
+    <div class="sheet-grp">③ 結果指標（推奨状況）</div>
+    <div class="sheet-row"><div class="id">③-1</div><div class="nm">指名プロンプト言及状況</div><div class="ds">社名・サービス名を含む10プロンプト×4LLM。正確に説明されているか、誤情報や競合への流出がないかを可視化。</div></div>
+    <div class="sheet-row"><div class="id">③-2</div><div class="nm">非指名プロンプト推奨状況</div><div class="ds">社名を含まない40プロンプト×4LLM×自社/競合を⚫︎/▲マトリクスで一覧。どこで負けているかが一目で分かる。</div></div>
+    <div class="sheet-row"><div class="id">③-3</div><div class="nm">非指名プロンプト応答内容</div><div class="ds">上記の根拠となる応答全文。自社・競合の言及箇所をハイライト表示し、文脈の質まで確認できる。</div></div>
+    <div class="sheet-grp">④ 中間指標（サイテーション）</div>
+    <div class="sheet-row"><div class="id">④-1</div><div class="nm">サイテーション一覧</div><div class="ds">どのドメインから・いつ・どんな言及を得たかを DR（Domain Rating）付きで一覧。高DR・高鮮度をどれだけ積めているか。</div></div>
+    <div class="sheet-grp">⑤ AI TOPICS</div>
+    <div class="sheet-row"><div class="id">⑤</div><div class="nm">主要AIニュース／利用者数推移／機能アップデート変遷</div><div class="ds">前提となる環境変化を同じ画面で追う。施策の効き方が変わるタイミングを見逃さないための地図。</div></div>
+  </div>
+
+  <!-- --- detail: 差分 --- -->
+  <div class="detail" style="margin-top:56px">
+    <div class="dhead"><span class="did">★</span><span class="dnm">前月との差分 ─ 「今月なにが動いたか」を30秒で</span></div>
+    <div class="dsrc"><b>データソース：</b>GA4 ／ Search Console ／ HubSpot ／ Ahrefs Brand Radar ／ Ahrefs Content Explorer</div>
+    <p class="muted">毎月更新するダッシュボードなので、最初に見るのはここ。流入・CV・指名検索を前月と並べ、推奨ステータスが⚫︎↔▲で変わった行だけを抽出し、新規に獲得したサイテーションを列挙します。「先月と比べて何がどう変わったか」だけを切り出した入口シートです。</p>
+    <div class="qa">
+      <div class="q"><div class="t">何を見るか</div><div class="c">流入/CV/指名検索の前月比、推奨ステータスの変化行、指名言及率の推移、新規サイテーション</div></div>
+      <div class="q"><div class="t">わかること</div><div class="c">施策が効いたのか、外部要因なのか。悪化した指標がどのシートに紐づくか</div></div>
+      <div class="q"><div class="t">次のアクション</div><div class="c">変化のあった指標から該当シートへドリルダウンし、原因を特定する</div></div>
+    </div>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ★ 前月との差分</span></div>
+      <img src="m-diff-top.jpg" alt="前月との主要指標差分の概況サマリ画面">
+      <figcaption>冒頭に「概況」として文章サマリ。数値の羅列ではなく、何が起きたかの解釈まで含めて記述する。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ★ 前月との差分 ─ 流入 / CV の前月比</span></div>
+      <img src="m-diff-table.jpg" alt="流入・CVの前月比較テーブルと推奨ステータス変化">
+      <figcaption>サイト全体流入・オーガニック・AI経由・AI経由比率・CV・指名検索数を並列比較。増減はバッジで色分け。下段は⚫︎↔▲が変わったプロンプト×LLMの抽出。</figcaption></figure>
+  </div>
+
+  <!-- --- detail: 所感 --- -->
+  <div class="detail">
+    <div class="dhead"><span class="did">★</span><span class="dnm">実績所感 ─ 数字を「読める文章」に変換する</span></div>
+    <div class="dsrc"><b>更新：</b>毎月手動で執筆（①〜④の最新値を根拠に記述）</div>
+    <p class="muted">①基礎診断・②流入/CV・③推奨状況・④サイテーションの4軸それぞれについて、「何点だったか」ではなく「だから次に何をするか」まで書き切るシート。経営層や他部署への共有はこの1枚で足ります。</p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ★ 実績所感</span></div>
+      <img src="m-review.jpg" alt="月次所感：基礎診断と流入指標の要点整理">
+      <figcaption>例：「B群（権威性・信頼性）3.00 が弱点。Wikipedia等の第三者百科事典掲載が1点にとどまる → 次月はWikipedia記事作成 → 監修者情報の明記 → 第三者認証表示の順で B群 3.00→4.50 を目標」といった水準まで踏み込む。</figcaption></figure>
+  </div>
+
+  <!-- --- detail: 基礎診断 --- -->
+  <div class="detail">
+    <div class="dhead"><span class="did">①</span><span class="dnm">基礎診断 ─ そもそもLLMに拾われる状態か</span></div>
+    <div class="dsrc"><b>データソース：</b>サイト実査（robots.txt / 構造化データ / PageSpeed Insights / ナレッジパネル / Wikipedia 等）</div>
+    <p class="muted">
+      推奨されない原因が「発信量」ではなく「そもそも読み取られていない」ことにあるケースは珍しくありません。
+      A〜Dの4カテゴリ×5項目＝20項目を5点満点で採点し、理想状態との差分を可視化します。
+      各項目は<b>①-1 評点定義</b>で5点/3点/1点の基準と確認方法まで固定されているので、担当者が変わっても同じ物差しで測れます。
+    </p>
+    <div class="grid4" style="margin:22px 0 0">
+      <div class="card"><div class="k">A</div><h4>技術・アクセシビリティ</h4><p class="small">LLMが企業の情報を正しくクロール・学習できる状態にあるか。クローラビリティ／構造化データ／サイトマップ／読み込み速度／PDF・画像依存度。</p></div>
+      <div class="card"><div class="k">B</div><h4>権威性・信頼性（E-E-A-T）</h4><p class="small">「この企業の情報は信頼に足るか」というシグナルが十分にあるか。企業情報の信頼性／ナレッジグラフ反映／著者・監修者情報／公的機関情報／Wikipediaの有無。</p></div>
+      <div class="card"><div class="k">C</div><h4>コンテンツ適合性</h4><p class="small">ユーザーの問いに対して、LLMが引用しやすい形式で情報が存在するか。FAQ・独自調査データ・見出し構造・更新頻度など。</p></div>
+      <div class="card"><div class="k">D</div><h4>外部評価・サイテーション</h4><p class="small">Web全体での言及数や評判が十分に存在するか。④の中間指標と連動する。</p></div>
+    </div>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ①-2 基礎診断</span></div>
+      <img src="m-diag-top.jpg" alt="基礎診断スコア88/100点とカテゴリ別スコアカード">
+      <figcaption>100点換算の総合スコアと、A〜D各カテゴリの達成率。左サイドバーが全シートのナビゲーション。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ①-2 基礎診断 ─ レーダー＋20項目詳細</span></div>
+      <img src="m-diag-radar.jpg" alt="カテゴリ別平均スコアのレーダーチャートと20項目の詳細評価">
+      <figcaption>レーダーで弱点カテゴリを直感的に、下の20項目テーブルで「なぜその点数か」の理由まで確認できる。低スコア項目がそのまま改善優先度になる。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ①-1 評点定義</span></div>
+      <img src="m-rubric.jpg" alt="20項目の評点定義テーブル：確認方法と5点/3点/1点の基準">
+      <figcaption>「Wikipediaの有無 ─ 5点：個別ページが存在／3点：業界名鑑で個別掲載／1点：全く出てこない」のように、確認方法と採点基準を全項目分だけ固定。属人性を排除する。</figcaption></figure>
+  </div>
+
+  <!-- --- detail: SS/CV --- -->
+  <div class="detail">
+    <div class="dhead"><span class="did">②</span><span class="dnm">結果指標（流入・CV）─ AI経由を分解して測る</span></div>
+    <div class="dsrc"><b>データソース：</b>GA4 ／ Google Search Console ／ HubSpot（またはCRM/MA）</div>
+    <p class="muted">
+      サイト全体・オーガニック・AI経由の月次推移を並べ、AI経由についてはさらに
+      <b>大手汎用LLM（対話型）／LLM検索エンジン（情報収集特化）／SNS・プラットフォーム統合型／開発・リサーチ特化型</b>のカテゴリと、
+      ChatGPT・Gemini・Copilot・Perplexity 等の個別LLMまで分解します。
+      さらに、AIから直接流入しなくても「AIで推奨を見た → 社名で検索して来訪」という経路があるため、
+      <b>指名検索数（GSCクリック）の月次推移</b>も同じシートで追います。
+    </p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ②-1 流入指標 (SS)</span></div>
+      <img src="m-ss-chart.jpg" alt="サイト全体流入数の月次推移チャートと指名検索数の推移">
+      <figcaption>期間平均を基準線に、サイト全体流入（強調）・オーガニック・AI経由・AI経由比率（右軸）を重ねる。下段は指名検索クリック数を系列別に。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ②-1 AI経由流入：LLMカテゴリ別</span></div>
+      <img src="m-ss-stack.jpg" alt="AI経由流入をLLMカテゴリ別に積み上げた棒グラフとサマリテーブル">
+      <figcaption>どのカテゴリのAIから流入が来ているかを積み上げで。「対話型は安定、検索特化型はこれから」といった構造変化が読み取れる。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ②-2 コンバージョン (CV)</span></div>
+      <img src="m-cv-chart.jpg" alt="サイト全体CVの月次推移とCVサマリ系列テーブル">
+      <figcaption>CVは「AI経由」の定義が難しい領域。トラフィック上のリファラだけでなく、フォームの「当社を最初に知ったきっかけ」設問を組み合わせた新定義で、認知経路まで含めて捕捉する。</figcaption></figure>
+    <div class="callout">
+      <strong>推奨セットアップ：</strong>フォームに「当社を最初に知ったきっかけ（AI検索・対話型AI ほか）」の設問を追加しておくと、
+      リファラでは取れない「AIで知って指名検索で来た」層を拾えます。GA4 は 2026-06 から独立チャネル「AI Assistant」を新設しており、
+      あわせて週次でモニタリングする運用が有効です。
+    </div>
+  </div>
+
+  <!-- --- detail: 推奨状況 --- -->
+  <div class="detail">
+    <div class="dhead"><span class="did">③</span><span class="dnm">結果指標（推奨状況）─ このダッシュボードの中核</span></div>
+    <div class="dsrc"><b>データソース：</b>Ahrefs Brand Radar（月1回の自動計測）</div>
+    <p class="muted">
+      検討ユーザーが実際にAIへ投げるであろうプロンプトを設計し、その応答を毎月同じ条件で取得します。
+      <b>指名プロンプト（社名・サービス名を含む10件）</b>で「正しく説明されているか・誤情報や競合流出がないか」を、
+      <b>非指名プロンプト（社名を含まない40件）</b>で「そもそも候補に入っているか」を測ります。
+      非指名は自社・競合5社 × 4LLM の⚫︎/▲マトリクスとして一覧化されるため、
+      <b>どのプロンプト・どのLLMで負けているかがセル単位で特定できます。</b>
+    </p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ③-1 指名プロンプト言及状況</span></div>
+      <img src="m-named-top.jpg" alt="指名プロンプト10件×4LLMの概況とカテゴリ別アコーディオン">
+      <figcaption>「サービスの基礎理解・評判」「料金とコストパフォーマンス」「競合比較・代替手段」「活用事例・期待できる成果」「導入フロー・社内リソースの負担」など、検討フェーズごとにプロンプトを設計。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ③-1 プロンプト単位の言及状況</span></div>
+      <img src="m-named-detail.jpg" alt="プロンプトごとに4LLMの言及有無と併記される競合ブランドを表示">
+      <figcaption>プロンプトごとに4LLMの⚫︎/▲と、同時に併記された競合ブランドを表示。「自社は出るが、必ずPRTIMESと並列される」といった立ち位置まで見える。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ③-2 非指名プロンプト推奨状況 ─ サマリ</span></div>
+      <img src="m-matrix-top.jpg" alt="非指名40プロンプト×4LLMにおける自社・競合5社の言及数サマリ">
+      <figcaption>160セル中の言及数で自社と競合5社をランキング。「業界での知名度が高いはずの企業が2位」「プロダクト名は想起されるが運営元は想起されない」といった勢力図が定量で出る。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ③-2 非指名プロンプト × 4LLM マトリクス</span></div>
+      <img src="m-matrix.jpg" alt="非指名プロンプト40件×自社・競合×4LLMの⚫︎/▲マトリクス">
+      <figcaption>行＝プロンプト（分類つき）、列＝ブランド×LLM。⚫︎言及あり／▲言及なし。左3列は固定で横スクロール。<b>ここが打ち手の設計図になる</b>——▲が並ぶ行が、そのまま次に取りに行くべき問いの入口。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ③-3 非指名プロンプト応答内容</span></div>
+      <img src="m-resp-full.jpg" alt="LLMの応答全文と自社・競合の言及箇所ハイライト">
+      <figcaption>⚫︎/▲の根拠となる応答全文。自社は黄、競合は紫でハイライトされるため、「言及はされているが扱いが軽い」「誤った文脈で紹介されている」といった質の問題まで検知できる。</figcaption></figure>
+  </div>
+
+  <!-- --- detail: サイテーション --- -->
+  <div class="detail">
+    <div class="dhead"><span class="did">④</span><span class="dnm">中間指標（サイテーション）─ 推奨の“燃料”を積む</span></div>
+    <div class="dsrc"><b>データソース：</b>Ahrefs Content Explorer</div>
+    <p class="muted">
+      推奨状況（③）は結果であり、その原因の多くはサイテーション（第三者からの言及）の量と質にあります。
+      とくに Perplexity のように被リンク・サイテーションを重視するLLMでは、ここが直接的なテコになります。
+      <b>どのドメインから・いつ・どんな言及を得たか</b>を DR 付きで一覧化し、
+      「高いドメインから、より多く、より新鮮に」積めているかを追跡します。
+    </p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ④-1 サイテーション一覧</span></div>
+      <img src="m-citation.jpg" alt="サイテーション一覧：日付・タイトル・URL・DRのテーブル">
+      <figcaption>総言及数／被リンクあり／高DR（70+）／被リンクなし でフィルタ。DR90+ に大手報道が並ぶか、DR30台の弱いドメインばかりかで、質の課題が即座に分かる。</figcaption></figure>
+  </div>
+
+  <!-- --- detail: AI TOPICS --- -->
+  <div class="detail">
+    <div class="dhead"><span class="did">⑤</span><span class="dnm">AI TOPICS ─ 前提が変わったことに気づくために</span></div>
+    <p class="muted">LLMO は「相手（AI）の仕様が毎月変わる」領域です。主要AIのニュース、日本国内の利用者数推移、機能アップデートの変遷を同じダッシュボードに載せることで、数値の変動が自社要因なのか環境要因なのかを切り分けられます。</p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Monitoring ／ ⑤-3 主要AIプロダクトの機能進化タイムライン</span></div>
+      <img src="m-aitopics.jpg" alt="主要AIプロダクトの機能アップデートを横軸時系列でプロットしたタイムライン">
+      <figcaption>OpenAI / Anthropic / Google / Microsoft / Perplexity ほかのプロダクト発表・新機能をAI別に時系列プロット。</figcaption></figure>
+  </div>
+</div></section>
+
+<!-- ======================= STRATEGY ======================= -->
+<section id="strategy" class="alt"><div class="wrap">
+  <div class="sec-num">04 ／ DASHBOARD / STRATEGY</div>
+  <h2>② Strategy ─ AIの選定基準に、自社を組み込む。</h2>
+  <p class="sec-lead">
+    Monitoring が「負けている場所」を教えてくれても、それだけでは打ち手になりません。
+    Strategy は、<b>3つのペルソナ</b>を軸に、AIが実際に何を基準に企業を推薦しているかを取得・整理し、
+    自社の強みと重ね合わせて<b>「空白＝ルールメイクの本命領域」</b>を特定するシートです。
+  </p>
+
+  <div class="sheets">
+    <div class="sheet-grp">① 〜 ③　ペルソナ別（3ペルソナ × 5シート）</div>
+    <div class="sheet-row"><div class="id">-1</div><div class="nm">強みの言語化とRTB</div><div class="ds">ペルソナ像を具体化し、そのペルソナにとっての強みを言語化。各強みのRTB（証拠）と、それが実際にAIにどう引用されているかを「情報十分／要強化」のフラグ付きで整理。</div></div>
+    <div class="sheet-row"><div class="id">-2</div><div class="nm">LLMの推薦基準と推薦企業</div><div class="ds"><b>失敗軸／選定軸／おすすめ軸</b>それぞれ3プロンプト・計9プロンプト×4LLMで実応答を取得。AIが何を基準に、どの企業を推しているかを把握する。</div></div>
+    <div class="sheet-row"><div class="id">-3</div><div class="nm">AI認知マッピング（4象限）</div><div class="ds">縦軸＝自社の強み、横軸＝AI認知の強弱でマッピング。「AI認知 弱 × 自社 強」の象限が、自社主導でルールメイクできる本命領域になる。</div></div>
+    <div class="sheet-row"><div class="id">-4</div><div class="nm">施策リスト</div><div class="ds">①IDEAルールメイク（調査企画案）／②IDEAコンテンツマーケティング／③RTB強化 の3系統。調査企画案はVS構造・置く基準・設問パターン・見出し数字・社会的関心ブリッジ・プロンプト逆算まで設計済み。</div></div>
+    <div class="sheet-row"><div class="id">-5</div><div class="nm">ボイラープレート／リード文</div><div class="ds">プレスリリースの定型文・リード文・会社概要を、そのペルソナに最適な表現へ。現状（実キャプチャ）／改善案／改善点の3観点で提示し、変更履歴もモニタリング。</div></div>
+    <div class="sheet-grp">④ IDEAナレッジ</div>
+    <div class="sheet-row"><div class="id">④-1</div><div class="nm">実施施策 / 施策結果</div><div class="ds">実施した施策ごとに、施策概要・調査の主要数値・そのリリースがLLMにどう反映されたか（被引用／プロンプト応答への出現）を追跡。</div></div>
+    <div class="sheet-row"><div class="id">④-2</div><div class="nm">IDEAコンサルティング</div><div class="ds">月次定例で出た気づき・示唆・意思決定・ネクストアクションを集約するテンプレート。議論をダッシュボードに残す。</div></div>
+  </div>
+
+  <div class="detail" style="margin-top:56px">
+    <div class="dhead"><span class="did">-1</span><span class="dnm">強みの言語化とRTB ─ 「AIが認識している強み」から始める</span></div>
+    <p class="muted">自社が言いたい強みではなく、<b>AIが実際に認知・認識している強み</b>を起点にします。各強みに対してRTB（Reason to Believe＝証拠）と引用元URLを紐づけ、「情報十分＝そのまま使える」「要強化＝LLMO文脈で裏付けを増やしたい」のフラグを立てる。要強化のものが、そのまま -4 施策リストの「RTB強化」に流れます。</p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ①-1 ペルソナイメージ</span></div>
+      <img src="s-persona.jpg" alt="ペルソナAのイメージと、ペルソナにとっての強みの価値サマリ">
+      <figcaption>ペルソナは属性の羅列ではなく、そのペルソナがAIに何を相談し、何に困っているかを一人称で記述する。左サイドバーがペルソナ×5シートのナビゲーション。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ①-1 強みのRTBと引用元</span></div>
+      <img src="s-rtb.jpg" alt="強みごとのRTB、情報十分/要強化フラグ、引用元URL、実際のAI回答">
+      <figcaption>各強みカードに「情報十分／要強化」バッジ、引用元URL、そして<b>実際のAI回答からの引用</b>を併記。「主張」と「AIがそう言っている事実」が並ぶので、ギャップが一目で分かる。</figcaption></figure>
+  </div>
+
+  <div class="detail">
+    <div class="dhead"><span class="did">-2</span><span class="dnm">LLMの推薦基準と推薦企業 ─ 失敗軸／選定軸／おすすめ軸</span></div>
+    <p class="muted">
+      「おすすめは？」だけを聞いても表層しか取れません。Strategy では3方向から聞きます。<br>
+      <b>A 失敗軸</b>＝「よくある失敗パターンは？」→ AIが挙げる失敗は、そのまま判断基準の裏返しになる。<br>
+      <b>B 選定軸</b>＝「何を見て選ぶべき？」→ AIが前面化している選定基準そのもの。<br>
+      <b>C おすすめ軸</b>＝「誰がおすすめ？」→ その基準のもとで実際に推薦されている企業群。
+    </p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ①-2 LLMの推薦基準と推薦企業</span></div>
+      <img src="s-criteria.jpg" alt="9プロンプト×4LLMの実応答分析と失敗軸の整理">
+      <figcaption>冒頭に全体総括。「AIが実際に挙げた選定軸はこの3つで、いずれも自社の強みと一致している。一方でこの軸はまだ選定基準として前面化していない＝ここがルールメイクの最大余地」まで書き切る。</figcaption></figure>
+  </div>
+
+  <div class="detail">
+    <div class="dhead"><span class="did">-3</span><span class="dnm">AI認知マッピング ─ 空白を、狙って作る</span></div>
+    <p class="muted">-2 で取得した選定軸を、まず「どのLLMがその軸を持っているか（両方／ChatGPTのみ／Geminiのみ）」で整理し、次に「AI認知の強弱 × 自社の強み」の4象限に置き直します。狙うのは <b>左上：AI認知 弱 × 自社 強</b>。競合がまだ言語化しておらず、自社には根拠がある領域——ここに新しい物差しを立てるのがルールメイクです。</p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ①-3 AI認知サマリ</span></div>
+      <img src="s-aisummary.jpg" alt="選定軸をLLM別に分類したAI認知サマリ">
+      <figcaption>どの選定軸がどのLLMから推奨され、どの企業が紐づいて言及されているかをタグ付きで整理。末尾に「空白＝ルールメイク対象」を明記。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ①-3 AI認知マッピング ─ 4象限</span></div>
+      <img src="s-quadrant.jpg" alt="AI認知の強弱×自社の強みの4象限マッピング">
+      <figcaption>★ルールメイク本命＝「AI認知 弱 × 自社 強」。右上は維持・反復露出で強化、右下は追従・差別化が必要、左下は優先度低。<b>次に何に投資するかが、この1枚で決まる。</b></figcaption></figure>
+  </div>
+
+  <div class="detail">
+    <div class="dhead"><span class="did">-4</span><span class="dnm">施策リスト ─ 「調査企画」として実装可能な粒度まで</span></div>
+    <p class="muted">
+      マッピングで見つけた空白を、そのまま調査企画に落とします。IDEATECH のルールメイク設計手順（VS構造 → 置きたい基準／表出させたい課題 → 社会的関心ブリッジ → 設問 → プロンプト逆算）に沿ってフォーマット化されているため、
+      <b>「良さそうな示唆」で終わらず、明日から発注できる企画書になっている</b>のがこのシートの価値です。
+    </p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ①-4 ルールメイクの考え方に基づく施策リスト</span></div>
+      <img src="s-actions.jpg" alt="ルールメイク調査企画案：型・VS構造・置く基準・設問パターン・見出し数字・社会的関心ブリッジ・プロンプト逆算">
+      <figcaption>1企画ごとに、型（課題表出型／選定基準提示型）・VS構造・置きたい基準・設問パターン・狙う見出し数字・社会的関心ブリッジ・プロンプト逆算を記載。②コンテンツマーケティング、③RTB強化の系統も並走。</figcaption></figure>
+  </div>
+
+  <div class="detail">
+    <div class="dhead"><span class="did">-5</span><span class="dnm">ボイラープレート／リード文 ─ AIが読む「自己紹介」を直す</span></div>
+    <p class="muted">プレスリリースのボイラープレート（会社紹介定型文）とリード文は、第三者メディアに最も高頻度で転載される＝AIが最も多く読む自己紹介です。現状の実キャプチャと改善案を並べ、なぜそう変えるのかの意図まで記載し、変更履歴を継続モニタリングします。</p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ①-5 ボイラープレート／リード文</span></div>
+      <img src="s-boiler.jpg" alt="ボイラープレートの現状キャプチャと改善案の並列比較">
+      <figcaption>現状（実際の掲載画面つき）→ 改善案 → 改善点の3観点。ペルソナごとに最適文言が変わるため、①〜③で別々に用意する。</figcaption></figure>
+  </div>
+
+  <div class="detail">
+    <div class="dhead"><span class="did">④</span><span class="dnm">IDEAナレッジ ─ 打った施策が、AIに効いたかを追う</span></div>
+    <p class="muted">施策ごとに、概要・調査の主要数値・そしてそのリリースがLLMにどう反映されたかを記録します。被引用（サイテーション）に現れたか、指名/非指名プロンプトの応答に出現したか、選定基準の一次ソースとして推論に組み込まれたか——を月次で追跡し、Monitoring 側の数字と突き合わせます。</p>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ④-1 実施施策 / 施策結果</span></div>
+      <img src="s-result.jpg" alt="施策概要と調査の主要数値カード">
+      <figcaption>タブで施策を切り替え。施策・リリース日・調査概要・施策目的に加え、公表値をカードで提示し、各数値が自社の強みのどれと接続するかまで紐づける。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ④-1 施策結果 ─ LLMへの反映状況</span></div>
+      <img src="s-result2.jpg" alt="施策のLLM反映状況：被引用・プロンプト応答・推論への影響・測定の継続">
+      <figcaption>「(1)URLが被引用に現れるか (2)数値が応答に引用されるか (3)言及率が伸びるか」を月次で追跡。効果測定を掲載件数ではなくAI側の変化で定義する。</figcaption></figure>
+    <figure><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap">Strategy ／ ④-2 IDEAコンサルティング</span></div>
+      <img src="s-consulting.jpg" alt="定例ナレッジ集約テンプレート：定例日・テーマ・気づき・意思決定・ネクストアクション">
+      <figcaption>定例日／テーマ／気づき・示唆／意思決定／ネクストアクション／担当・期限。議事録を別ファイルに散らさず、数字の隣に置く。</figcaption></figure>
+  </div>
+</div></section>
+
+<!-- ======================= RULEMAKE ======================= -->
+<section id="rulemake"><div class="wrap">
+  <div class="sec-num">05 ／ CONCEPT</div>
+  <h2>背骨にある考え方 ─ ルールメイク</h2>
+  <p class="sec-lead">
+    このダッシュボードは、単なる計測ツールではありません。IDEATECH が提供する「ルールメイク」を、
+    AI時代に実行するための計器盤として設計されています。
+  </p>
+
+  <div class="quote">
+    PRの本質は、商品を売り込むことではなく、市場が「何を基準に選ぶか」というルールそのものを設計すること。<br>
+    戦う土俵を変えてしまえば、売り込まなくても選ばれる。
+  </div>
+
+  <p class="muted">
+    代表例が P&amp;G のアリエールです。かつて洗剤市場の選定基準は「白くなるか（漂白性能）」でした。この基準では各社の機能差は小さく、価格競争に陥ります。
+    アリエールは実証実験や調査を用いて「これからは<b>除菌率</b>で選ぶべき」という新しい基準を市場に提示しました。
+    商品の性能を変えたのではなく、<b>選ばれる基準を変えた</b>ことで価格競争から抜け出した。
+    AI時代には、その基準を人だけでなく<b>AIの判断軸にも埋め込んでいく</b>——それが LLMO におけるルールメイクです。
+  </p>
+
+  <h3>陥りやすい失敗：「自社都合の基準づくり」</h3>
+  <div class="grid2">
+    <div class="card b"><div class="k">欠陥 ①</div><h4>面白くない</h4><p class="muted">「当社の長年の実績で選ぶべき」といった基準は自社アピールにしか映らない。社会的な広がりがないため、メディアは取り上げず、拡散しない。</p></div>
+    <div class="card b"><div class="k">欠陥 ②</div><h4>機能しない</h4><p class="muted">社会的な裏付けのない基準はポジショントークと判断される。第三者メディアに載らなければAIが参照する引用元にならず、AIの判断軸にも入り込めない。</p></div>
+  </div>
+  <div class="callout">
+    <strong>ここが分かれ目：</strong>ルールメイクの面白さと効果は、「自社が有利になる」と「社会が関心を持つ」が<b>重なる一点</b>を見つけられるかどうかで決まります。
+    自社都合で止めた瞬間に、ルールメイクは単なる宣伝に落ちる。
+  </div>
+
+  <h3>ルールメイクの二つの型</h3>
+  <table>
+    <tr><th style="width:110px"></th><th>型① 選定基準提示型</th><th>型② 課題表出型</th></tr>
+    <tr><td><b>やること</b></td><td>「これからは○○で選ぶべき」と選び方の基準を直接提示する</td><td>「いま、こういう課題が放置されている」と問題そのものを可視化する</td></tr>
+    <tr><td><b>効き方</b></td><td>買い手の判断軸を直接書き換える（直接的）</td><td>課題に答えられる存在が評価軸の上位に来る（間接的）</td></tr>
+    <tr><td><b>向く場面</b></td><td>自社の強みが明確で、買い手も選ぶ基準を意識している領域</td><td>買い手がまだ問題に気づいていない、基準が定まっていない領域</td></tr>
+  </table>
+  <p class="muted">多くの場合、<b>型②で課題を表出させてから型①で基準を提示する二段構え</b>が効きます。「こういう問題がある → だからこう選ぶべき」という流れです。</p>
+
+  <h3>調査は、結論から逆算して設計する</h3>
+  <p class="muted">設問から考えてはいけません。「どんな基準・課題を市場に置きたいか」という結論を先に決め、そこから逆算します。Strategy の <b>-4 施策リスト</b>は、この5ステップをそのままフォーマットにしたものです。</p>
+  <div class="flow">
+    <div class="st"><div class="n">1</div><div class="t">VS構造を描く</div><div class="d">誰と比較されるのかを最低5つ洗い出す。競合A／旧来のやり方／何もしない選択など。</div></div>
+    <div class="st"><div class="n">2</div><div class="t">置きたい基準を決める</div><div class="d">「この基準なら自社が残り競合が落ちる」軸、または表出させる課題を設定。型①か型②かを選ぶ。</div></div>
+    <div class="st"><div class="n">3</div><div class="t">社会的関心とつなぐ</div><div class="d">時事性・公益性・意外性のいずれかにかける。ここが弱いと自社都合の基準に逆戻りする。</div></div>
+    <div class="st"><div class="n">4–5</div><div class="t">設問化 → プロンプト逆算</div><div class="d">見出しになる数字を狙って設問設計。最後に「AIにこう聞かれたとき引用され推薦されるか」で検証する。</div></div>
+  </div>
+  <p class="small">※ Step 5 のプロンプト逆算が、そのまま Monitoring ③ の計測プロンプト設計に接続します。企画と計測が同じ言葉で回るのが、この2枚構成の狙いです。</p>
+</div></section>
+
+<!-- ======================= OPS ======================= -->
+<section id="ops" class="alt"><div class="wrap">
+  <div class="sec-num">06 ／ OPERATION</div>
+  <h2>運用イメージと、必要なもの</h2>
+  <p class="sec-lead">月次更新が前提の設計です。データ取得 → 整形 → 執筆 → ビルド → 検証 の流れが決まっているため、毎月の更新コストは限定的です。</p>
+
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">月次サイクル</h3>
+      <table style="margin-top:8px">
+        <tr><th style="width:80px">タイミング</th><th>やること</th></tr>
+        <tr><td><b>月初</b></td><td>Brand Radar の指名/非指名プロンプト計測、サイテーション取得、GA4/GSC/CRM のエクスポート</td></tr>
+        <tr><td><b>上旬</b></td><td>データ整形 → Monitoring 更新。基礎診断は変化があった項目のみ再診断</td></tr>
+        <tr><td><b>上旬</b></td><td>★前月との差分／実績所感を執筆。ここが定例のアジェンダになる</td></tr>
+        <tr><td><b>定例</b></td><td>Strategy の4象限を見直し、施策リストの優先順位を更新。決定事項を ④-2 に記録</td></tr>
+        <tr><td><b>翌月</b></td><td>打った施策が ④-1 の追跡項目に現れたかを確認 → 1へ</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="margin-top:0">必要なデータソース・権限</h3>
+      <table style="margin-top:8px">
+        <tr><th style="width:150px">ソース</th><th>用途 ／ 必要権限</th></tr>
+        <tr><td><b>Ahrefs Brand Radar</b></td><td>③ 指名・非指名プロンプト × 4LLM の応答取得</td></tr>
+        <tr><td><b>Ahrefs Content Explorer</b></td><td>④ サイテーション（DR・公開日つき）</td></tr>
+        <tr><td><b>GA4</b></td><td>② 流入・CV／「閲覧者」以上の権限</td></tr>
+        <tr><td><b>Search Console</b></td><td>② 指名検索数／「制限付き」以上の権限</td></tr>
+        <tr><td><b>CRM / MA（HubSpot等）</b></td><td>② CV・企業属性。フォームに認知経路設問の追加を推奨</td></tr>
+        <tr><td><b>サイト実査</b></td><td>① 基礎診断20項目（robots.txt・構造化データ・PageSpeed 等）</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:30px">
+    <strong>成果物の形：</strong>静的HTML1枚（＋画像なし）で完結するため、GitHub Pages などに置くだけで共有できます。
+    BIツールのライセンスもログインも不要。URLを送れば、経営層でもクライアントでもそのまま見られます。
+    競合比較・戦略情報を含む場合は <code>&lt;meta robots=noindex&gt;</code> と robots.txt で検索エンジンから除外する運用が前提です。
+  </div>
+</div></section>
+
+<!-- ======================= FAQ ======================= -->
+<section id="faq"><div class="wrap">
+  <div class="sec-num">07 ／ FAQ</div>
+  <h2>よくある質問</h2>
+  <div style="margin-top:28px">
+    <details><summary>SEOのレポートと何が違うのですか？</summary><div class="body">SEOレポートは「検索結果での順位」を測ります。LLMO Dashboard が測るのは「AIの回答文の中に、自社が候補として登場しているか」です。AIは1位を1つ返すのではなく複数候補を並べるため、順位ではなく<b>候補入りしているか（⚫︎/▲）</b>と<b>どんな文脈で語られているか</b>が指標になります。また、AI回答の引用元の8割超が第三者メディアであるため、自社サイトの最適化だけでは動きません。サイテーション（④）を中間指標として同時に追うのはそのためです。</div></details>
+    <details><summary>プロンプトはどう設計するのですか？</summary><div class="body">検討ユーザーが実際にAIへ投げるであろう問いを、検討フェーズごとに設計します。指名プロンプトは「基礎理解・評判／料金／競合比較／活用事例／導入フロー」など、社名を知った後に確認される論点。非指名プロンプトは「おすすめの〇〇は？」といった総合系に加え、業務課題ベースの具体的な問いを含めます。Strategy 側の「プロンプト逆算」（ルールメイク Step 5）と同じ言葉で設計するため、施策と計測が一直線につながります。</div></details>
+    <details><summary>AI経由の流入・CVは、どこまで正確に測れますか？</summary><div class="body">リファラベースで捕捉できるのは「AIの回答からリンクをクリックして来た」ケースだけです。実際には「AIで推奨を見て、社名で検索して来訪した」経路が相当量あります。そのため本ダッシュボードでは、(1) リファラベースのAI経由、(2) 指名検索数（GSC）の推移、(3) フォームの「当社を最初に知ったきっかけ」設問、の3つを組み合わせて実態に近づけます。単一指標では過小評価になる領域だという前提を、最初に共有しておくことが重要です。</div></details>
+    <details><summary>4つのLLM以外は測らないのですか？</summary><div class="body">現行は ChatGPT / Gemini / Copilot / Perplexity の4つを標準としています。日本国内の利用実態と、計測基盤の対応状況を踏まえた選択です。⑤ AI TOPICS で主要AIの利用者数推移を追っており、シェアが動けば計測対象も見直します。実際、Felo や Perplexity といった「LLM検索エンジン」カテゴリからの流入が国内でも立ち上がり始めており、この層の扱いは今後変わっていく前提です。</div></details>
+    <details><summary>ペルソナは3つでなければいけませんか？</summary><div class="body">3つは「同じ購買の中に、役割ごとに別の問いが並ぶ」ことを反映した標準構成です。現場担当・部門長・情シス・経営層はそれぞれ別の観点でAIに相談し、それぞれに別の根拠が要ります。プロダクトや商流によって2つでも4つでも設計可能ですが、ペルソナを増やすほど -2 の実応答取得（1ペルソナあたり9プロンプト×4LLM）と分析の工数が線形に増える点は考慮が必要です。</div></details>
+    <details><summary>効果が出るまでどれくらいかかりますか？</summary><div class="body">断定はできません。学習済みコーパスへの反映とRAG（回答時の外部探索）では時間軸が異なり、因果は厳密には未検証です。実務上は、まず④サイテーションと③非指名プロンプトの⚫︎/▲が先に動き、②の流入・CVは遅れて効いてくる、という順序で観測されることが多い構造です。だからこそ、結果指標（②③）だけでなく中間指標（④）と基礎条件（①）を同じ画面に置き、先行指標で判断できるようにしています。</div></details>
+    <details><summary>環境の変化リスクはどう見ていますか？</summary><div class="body">主に3点を監視対象としています。(1) 広告の参入 ─ 2026年2月に ChatGPT 内で広告テストが開始されており、中期的にオーガニック／第三者情報の効きが削られる可能性。(2) 最適化の一般化 ─ 基準づくりも全社が最適化すれば差は縮むため、先手で問いの入口を押さえる必要がある。(3) AIだけで完結しない ─ 想起は重要ですが、人の検証・社内合意・既存の信頼も同じくらい重要です（Gartner：2030年に75%が人を重視）。⑤ AI TOPICS はこの監視のためのシートでもあります。</div></details>
+  </div>
+</div></section>
+
+<!-- ======================= CTA ======================= -->
+<section class="cta"><div class="wrap">
+  <div class="sec-num" style="color:rgba(255,255,255,.7)">GET STARTED</div>
+  <h2>まずは、実物を見てください。</h2>
+  <p class="sec-lead">IDEATECH 自社（リサピー®）版の Monitoring / Strategy を公開しています。<br>全シートが実データで動いているので、自社に置き換えたときの解像度が掴めます。</p>
+  <div class="btns">
+    <a class="btn btn-p" href="https://hibiki-nabetani-ideatech.github.io/ideatech-llmo-dashboard/" target="_blank" rel="noopener">Dashboard / Monitoring を見る ↗</a>
+    <a class="btn btn-s" href="https://hibiki-nabetani-ideatech.github.io/ideallmo-dashboard-strategy-risapy/" target="_blank" rel="noopener">Dashboard / Strategy を見る ↗</a>
+    <a class="btn btn-s" href="https://ideatech.jp/" target="_blank" rel="noopener">IDEATECH について ↗</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  IDEATECH ／ LLMO Dashboard 紹介ページ　|　掲載画面は自社（リサピー®）版の実データ<br>
+  出典：Forrester B2B Buyer調査（2025–2026）／Muck Rack「What is AI Reading?」（2026）／Ahrefs／Gartner（2025）
+</div></footer>
+
+</body>
+</html>
