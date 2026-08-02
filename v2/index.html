@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLMO Dashboard 解説｜Monitoring / Strategy の中身を1シートずつ</title>
+<meta name="description" content="IDEATECH の LLMO Dashboard（Monitoring / Strategy）が、どんな背景で・どんな項目を・どうモニタリングできるものなのかを、実画面つきで1シートずつ解説します。">
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --ink:#1a1c20; --ink2:#565a63; --ink3:#8a8d93;
+  --line:#e3e6ec; --line2:#d9d9d9; --blue:#0017c1; --blue-soft:#eef0fb; --blue-mid:#7986cb;
+  --up:#0a8054; --down:#c0392b; --warn:#b86a00; --amber:#fff8e8; --amber-line:#f0d9a8;
+  --sidew:272px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;
+  font-size:14.5px;line-height:1.85;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:var(--blue)}
+code{background:#eef0f4;border-radius:3px;padding:1px 5px;font-size:12.5px}
+
+/* ---------- layout ---------- */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:var(--sidew);flex:0 0 var(--sidew);background:#fff;border-right:1px solid var(--line);
+  position:fixed;top:0;bottom:0;left:0;overflow-y:auto;z-index:40}
+.sb-head{padding:20px 20px 16px;border-bottom:1px solid var(--line)}
+.sb-head .t{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.sb-head .t span{color:var(--blue)}
+.sb-head .s{font-size:11px;color:var(--ink3);margin-top:3px}
+.sb-grp{padding:14px 18px 5px;font-size:10.5px;font-weight:800;letter-spacing:.09em;color:var(--ink3)}
+.sb-grp.b{background:#f7f8fb;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 18px;color:var(--ink2);margin-top:6px}
+.nav-btn{display:flex;align-items:center;gap:9px;width:calc(100% - 16px);margin:0 8px 1px;padding:8px 11px;border:0;background:none;
+  text-align:left;font:inherit;font-size:13px;color:var(--ink);border-radius:6px;cursor:pointer;line-height:1.45}
+.nav-btn:hover{background:#f2f4f8}
+.nav-btn.active{background:var(--blue);color:#fff;font-weight:700}
+.nav-btn .n{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--blue);background:var(--blue-soft);border-radius:4px;padding:2px 5px;min-width:28px;text-align:center}
+.nav-btn.active .n{background:rgba(255,255,255,.22);color:#fff}
+.sb-foot{padding:16px 18px 28px;font-size:11px;color:var(--ink3);line-height:1.8;border-top:1px solid var(--line);margin-top:12px}
+
+.main{flex:1;min-width:0;margin-left:var(--sidew)}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;padding:0 30px;height:54px}
+.topbar .crumb{font-size:12.5px;color:var(--ink2)}
+.topbar .crumb b{color:var(--ink);font-weight:700}
+.topbar .sp{flex:1}
+.topbar .live{font-size:11.5px;color:var(--ink3)}
+.menu-toggle{display:none;border:1px solid var(--line2);background:#fff;border-radius:5px;padding:5px 10px;cursor:pointer;font-size:14px}
+
+.page{display:none;padding:34px 30px 90px;max-width:1000px}
+.page.on{display:block}
+
+/* ---------- page head ---------- */
+.ph{border-left:3px solid var(--blue);padding:2px 0 2px 16px;margin-bottom:26px}
+.ph .kick{font-size:11.5px;color:var(--blue);font-weight:800;letter-spacing:.04em;margin-bottom:5px}
+.ph h1{font-size:25px;line-height:1.45;margin:0 0 8px;letter-spacing:-.02em;font-weight:800}
+.ph .sub{font-size:14px;color:var(--ink2);margin:0}
+
+h2{font-size:17px;margin:38px 0 12px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+h2::before{content:"";width:3px;height:15px;background:var(--blue);border-radius:2px;display:inline-block}
+h2:first-of-type{margin-top:0}
+h3{font-size:14.5px;margin:24px 0 8px;font-weight:800}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-left:21px}
+li{margin-bottom:6px}
+.lead{font-size:14.5px;color:var(--ink2)}
+
+/* ---------- blocks ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:18px 20px;margin-bottom:14px}
+.card > :last-child{margin-bottom:0}
+.card .k{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--blue);margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.why{background:#fbfbfd;border:1px solid var(--line);border-left:3px solid var(--blue-mid);border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 20px}
+.why .k{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--blue);margin-bottom:5px}
+.why p:last-child{margin-bottom:0}
+.note{background:var(--amber);border:1px solid var(--amber-line);border-left:3px solid var(--warn);border-radius:0 8px 8px 0;padding:14px 18px;margin:18px 0;font-size:13.5px}
+.note b{color:#8a5000}
+.talk{background:#f2f7f3;border:1px solid #cfe3d5;border-left:3px solid var(--up);border-radius:0 8px 8px 0;padding:14px 18px;margin:18px 0;font-size:13.5px}
+.talk .k{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--up);margin-bottom:5px}
+.talk ul{margin-bottom:0}
+.src{font-size:12px;color:var(--ink3);border-top:1px dashed var(--line2);padding-top:11px;margin-top:22px}
+.src b{color:var(--ink2)}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px;margin:0 0 16px}
+th,td{padding:10px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+th{background:#f5f6fa;font-weight:800;font-size:11.5px;color:var(--ink2);letter-spacing:.02em;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.i{white-space:nowrap;font-weight:700;font-size:12.5px}
+td .tag{display:inline-block;font-size:10px;font-weight:800;background:var(--blue-soft);color:var(--blue);border-radius:3px;padding:1px 6px;margin-right:5px}
+
+/* ---------- figure ---------- */
+figure{margin:0 0 18px;max-width:760px}
+.fw{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:zoom-in;transition:.15s}
+.fw:hover{border-color:var(--blue-mid);box-shadow:0 2px 10px rgba(20,25,60,.08)}
+.fbar{display:flex;align-items:center;gap:6px;padding:7px 11px;background:#f7f8fa;border-bottom:1px solid var(--line)}
+.fbar i{width:8px;height:8px;border-radius:50%;background:#dfe2e8;display:block}
+.fbar .l{font-size:10.5px;color:var(--ink3);margin-left:6px;letter-spacing:.01em}
+.fbar .z{margin-left:auto;font-size:10px;color:var(--blue);font-weight:700}
+figcaption{font-size:12px;color:var(--ink2);line-height:1.75;padding:9px 2px 0}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1000px}
+.figs figure{max-width:none}
+
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(15,18,28,.86);z-index:100;display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out}
+.lb.on{display:flex}
+.lb img{max-width:min(1500px,96vw);max-height:92vh;width:auto;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.lb .x{position:absolute;top:16px;right:22px;color:#fff;font-size:26px;line-height:1;opacity:.75}
+
+/* misc */
+.pager{display:flex;gap:10px;margin-top:44px;padding-top:20px;border-top:1px solid var(--line)}
+.pager button{flex:1;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:12px 16px;text-align:left;cursor:pointer;font:inherit;font-size:12.5px;color:var(--ink2)}
+.pager button:hover{border-color:var(--blue);color:var(--blue)}
+.pager button b{display:block;font-size:13.5px;color:var(--ink);margin-top:2px}
+.pager button:hover b{color:var(--blue)}
+.pager button.next{text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px}
+.chip{font-size:11.5px;background:#fff;border:1px solid var(--line2);border-radius:100px;padding:4px 12px;color:var(--ink2)}
+.chip b{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;border-radius:7px;padding:10px 17px;font-size:13px;font-weight:700;transition:.15s}
+.btn-p{background:var(--blue);color:#fff}.btn-p:hover{background:#0011a0}
+.btn-s{background:#fff;color:var(--ink);border:1px solid var(--line2)}.btn-s:hover{border-color:var(--blue);color:var(--blue)}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:0 0 18px}
+.flow .st{padding:16px 17px;border-right:1px solid var(--line)}
+.flow .st:last-child{border-right:0}
+.flow .st .n{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.flow .st .t{font-size:13px;font-weight:800;margin-bottom:5px}
+.flow .st .d{font-size:11.5px;color:var(--ink2);line-height:1.75}
+details.q{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:9px}
+details.q summary{padding:13px 17px;font-size:13.5px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::after{content:"+";color:var(--blue);font-weight:800}
+details.q[open] summary::after{content:"−"}
+details.q .b{padding:0 17px 15px;font-size:13px;color:var(--ink2)}
+
+@media(max-width:1000px){
+  .sidebar{transform:translateX(-100%);transition:.2s}
+  .sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.2)}
+  .main{margin-left:0}
+  .menu-toggle{display:inline-block}
+  .grid2,.grid3,.grid4,.figs,.flow{grid-template-columns:1fr}
+  .page{padding:26px 18px 80px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside class="sidebar" id="sb">
+  <div class="sb-head">
+    <div class="t">LLMO <span>Dashboard</span> 解説</div>
+    <div class="s">Monitoring / Strategy の中身を1シートずつ</div>
+  </div>
+
+  <div class="sb-grp">はじめに</div>
+  <button class="nav-btn" data-p="intro"><span class="n">00</span>これは何のダッシュボードか</button>
+  <button class="nav-btn" data-p="context"><span class="n">01</span>前提：AI時代の買われ方</button>
+  <button class="nav-btn" data-p="rulemake"><span class="n">02</span>背骨：ルールメイクの考え方</button>
+  <button class="nav-btn" data-p="structure"><span class="n">03</span>2枚の関係と月次サイクル</button>
+
+  <div class="sb-grp b">① DASHBOARD / MONITORING</div>
+  <button class="nav-btn" data-p="m-overview"><span class="n">M0</span>シート構成</button>
+  <button class="nav-btn" data-p="m-diff"><span class="n">★</span>前月との差分</button>
+  <button class="nav-btn" data-p="m-review"><span class="n">★</span>当月の実績所感</button>
+  <button class="nav-btn" data-p="m-rubric"><span class="n">①-1</span>評点定義</button>
+  <button class="nav-btn" data-p="m-diag"><span class="n">①-2</span>基礎診断（20項目）</button>
+  <button class="nav-btn" data-p="m-ss"><span class="n">②-1</span>流入指標 (SS)</button>
+  <button class="nav-btn" data-p="m-cv"><span class="n">②-2</span>コンバージョン (CV)</button>
+  <button class="nav-btn" data-p="m-named"><span class="n">③-1</span>指名プロンプト言及状況</button>
+  <button class="nav-btn" data-p="m-matrix"><span class="n">③-2</span>非指名プロンプト推奨状況</button>
+  <button class="nav-btn" data-p="m-resp"><span class="n">③-3</span>非指名プロンプト応答内容</button>
+  <button class="nav-btn" data-p="m-cit"><span class="n">④</span>サイテーション</button>
+  <button class="nav-btn" data-p="m-topics"><span class="n">⑤</span>AI TOPICS</button>
+
+  <div class="sb-grp b">② DASHBOARD / STRATEGY</div>
+  <button class="nav-btn" data-p="s-overview"><span class="n">S0</span>シート構成とペルソナ設計</button>
+  <button class="nav-btn" data-p="s-p1"><span class="n">-1</span>強みの言語化とRTB</button>
+  <button class="nav-btn" data-p="s-p2"><span class="n">-2</span>LLMの推薦基準と推薦企業</button>
+  <button class="nav-btn" data-p="s-p3"><span class="n">-3</span>AI認知マッピング</button>
+  <button class="nav-btn" data-p="s-p4"><span class="n">-4</span>施策リスト</button>
+  <button class="nav-btn" data-p="s-p5"><span class="n">-5</span>ボイラープレート/リード文</button>
+  <button class="nav-btn" data-p="s-k1"><span class="n">④-1</span>実施施策 / 施策結果</button>
+  <button class="nav-btn" data-p="s-k2"><span class="n">④-2</span>IDEAコンサルティング</button>
+
+  <div class="sb-grp b">運用・補足</div>
+  <button class="nav-btn" data-p="ops"><span class="n">04</span>運用フローと必要データ</button>
+  <button class="nav-btn" data-p="faq"><span class="n">05</span>よくある質問</button>
+
+  <div class="sb-foot">
+    掲載画面はすべて IDEATECH 自社（リサピー®）版の実データです。<br><br>
+    <a href="https://hibiki-nabetani-ideatech.github.io/ideatech-llmo-dashboard/" target="_blank" rel="noopener">実物：Monitoring ↗</a><br>
+    <a href="https://hibiki-nabetani-ideatech.github.io/ideallmo-dashboard-strategy-risapy/" target="_blank" rel="noopener">実物：Strategy ↗</a>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <button class="menu-toggle" id="mt">☰</button>
+    <div class="crumb" id="crumb">はじめに｜<b>これは何のダッシュボードか</b></div>
+    <div class="sp"></div>
+    <div class="live">画面キャプチャ：2026年7月時点</div>
+  </div>
+
+<!-- ================= 00 INTRO ================= -->
+<section class="page" id="p-intro">
+  <div class="ph">
+    <div class="kick">はじめに</div>
+    <h1>「AIが自社をどう扱っているか」を、毎月同じ物差しで見るための計器盤です。</h1>
+    <p class="sub">LLMO Dashboard は、Monitoring（現状と成果の定点観測）と Strategy（打ち手の設計）の2枚で1セット。静的なWebページなので、URLを送るだけで誰とでも共有できます。</p>
+  </div>
+
+  <h2>3行でいうと</h2>
+  <div class="grid3">
+    <div class="card"><div class="k">WHAT</div><p>ChatGPT・Gemini・Copilot・Perplexity の4つのAIが、自社と競合をどう推奨しているかを毎月測るダッシュボードです。</p></div>
+    <div class="card"><div class="k">WHY</div><p>検索順位では「AIの回答に入れているか」が分かりません。入れていない理由（サイト側／情報側／認知側）まで切り分けます。</p></div>
+    <div class="card"><div class="k">HOW</div><p>測った結果を、AIの選定基準そのものを作りにいく打ち手＝ルールメイクへ接続します。測って終わりにしません。</p></div>
+  </div>
+
+  <h2>このページの使い方</h2>
+  <p class="lead">左のメニューが、そのままダッシュボードのシート構成になっています。1シート＝1ページで、それぞれ「なぜこのシートがあるのか」「どんな項目が載っているか」「どう読むか」の順で解説しています。画面キャプチャはクリックすると拡大します。</p>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">Monitoring のシート一覧</span><span class="z">クリックで拡大</span></div><img src="mon-sidebar.webp" alt="Monitoringダッシュボードのサイドバー" loading="lazy"></div>
+      <figcaption>Monitoring：★更新サマリ／①基礎診断／②結果指標(SS・CV)／③結果指標(推奨状況)／④中間指標(サイテーション)／⑤AI TOPICS</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">Strategy のシート一覧</span><span class="z">クリックで拡大</span></div><img src="str-sidebar.webp" alt="Strategyダッシュボードのサイドバー" loading="lazy"></div>
+      <figcaption>Strategy：ペルソナA／B／C それぞれに5シート＋④IDEAナレッジ。「誰にとっての選ばれ方か」で章立てされている。</figcaption></figure>
+  </div>
+
+  <h2>導入すると、こういう会話ができるようになります</h2>
+  <div class="grid2">
+    <div class="card"><div class="k">BEFORE</div><p class="lead">「AI対策、なんとなくやったほうがいいですよね」<br>「効果は…まだ分からないです」<br>「競合より強いのか弱いのかも、正直つかめていません」</p></div>
+    <div class="card"><div class="k">AFTER</div><p class="lead">「非指名40プロンプト×4LLMで、自社は160セル中60（37.5%）。競合Aが46で2位です」<br>「Perplexityだけ極端に弱い。被リンク・サイテーション量が原因なので、④を優先します」<br>「先月打った調査リリースは、今月④に3件、③の応答本文に2件現れました」</p></div>
+  </div>
+
+  <div class="note"><b>共有のしかた：</b>BIツールのライセンスもログインも不要です。静的HTML1枚なので、URLを送れば経営会議でもクライアント定例でもそのまま開けます。競合比較や戦略情報を含むため、通常は <code>noindex</code> と robots.txt で検索エンジンから除外して運用します（URLを知る人のみ閲覧）。</div>
+
+  <div class="pager"><button class="next" data-go="context">次のページ<b>前提：AI時代の買われ方 →</b></button></div>
+</section>
+
+<!-- ================= 01 CONTEXT ================= -->
+<section class="page" id="p-context">
+  <div class="ph">
+    <div class="kick">はじめに｜01</div>
+    <h1>前提：買い手の検討は、営業に会う前にAIの中で終わりつつある。</h1>
+    <p class="sub">なぜ「AIの回答内での扱い」を指標にする必要があるのか。ダッシュボードを説明する前に共有しておきたい前提です。</p>
+  </div>
+
+  <div class="grid4">
+    <div class="card"><div class="k">約94%</div><p class="lead">BtoB購買者が検討にAIを利用（2026）</p></div>
+    <div class="card"><div class="k">70–80%</div><p class="lead">営業接触前に終わっている調査の割合</p></div>
+    <div class="card"><div class="k">8割超</div><p class="lead">AI回答の引用が「第三者が書いた信頼情報」由来</p></div>
+    <div class="card"><div class="k">約65%</div><p class="lead">ChatGPTの最頻引用ページが高権威ドメイン（DR80+）由来</p></div>
+  </div>
+  <p class="src"><b>出典：</b>Forrester B2B Buyer調査（2025–2026）／Muck Rack「What is AI Reading?」（2026、2,500万超のAI引用リンクを分析）／Ahrefs</p>
+
+  <h2>検索＝広域戦、AI＝局地戦</h2>
+  <p>SEOの時代は、2〜3語のビッグキーワードで1位を狙う「広域戦」でした。物量が効くため、資本力のある大手が有利です。ところがAIには、ユーザーが深い悩みをそのまま投げます。「300名・給与システムと連携・打刻漏れが多い企業向けの勤怠管理」——問いごとに独立した小さな戦場ができ、差別化で後発も勝てる「局地戦」に戻りました。</p>
+  <div class="grid2">
+    <div class="card"><div class="k">検索の時代 ＝ 広域戦</div>
+      <ul><li>広く浅く・ビッグキーワードで1位を狙う</li><li>記事量・被リンクなど物量がものを言う</li><li>→ 資本力のある大手が有利</li></ul></div>
+    <div class="card"><div class="k">AIの時代 ＝ 局地戦</div>
+      <ul><li>業種・規模・既存ツール・課題・制約が問いに入る</li><li>AIは複数候補を並べる（1位でなく上位3〜5番手戦略）</li><li>→ 具体的な問いで「候補入り」を先に取る</li></ul></div>
+  </div>
+
+  <h2>ただし局地戦だけでは足りない ── 二層モデル</h2>
+  <div class="grid2">
+    <div class="card"><div class="k">① 関連性レイヤー（後発の入口）</div><p class="lead">具体・状況適合・構造化・データ豊富。局面ごとの問いに正確に一致させる層。<b>局地戦で取りに行く層で、後発でも入れる。</b></p></div>
+    <div class="card"><div class="k">② 権威・露出レイヤー（積み上げ）</div><p class="lead">ブランド・被参照・第三者言及・高DR・実績。「信頼できる情報として見つかるか」を左右する層。<b>時間をかけて積む層で、大手が有利。</b></p></div>
+  </div>
+  <div class="note"><b>関連性だけでは届かず、権威だけでは選ばれない。</b>後発は、具体的な問いで候補に入りながら、第三者情報で信頼を積む——この二層を同時に設計する必要があります。ダッシュボードが「推奨状況（③）」と「サイテーション（④）」を並べて置いているのは、この二層をそれぞれ計測するためです。</div>
+
+  <h2>同じ購買の中に、役割ごとの問いが並ぶ</h2>
+  <p>現場担当は「使いやすさ・定着」、部門長は「費用対効果・ROI」、情シスは「連携・セキュリティ」、経営層は「投資判断・リスク」。同じ商談でも、役割ごとに別々の問いがAIに投げられ、それぞれに別の根拠が要ります。Strategy 側で<b>ペルソナを3つ立てて別々に分析する</b>のは、この構造を反映しているためです。</p>
+
+  <div class="pager"><button data-go="intro">前のページ<b>← これは何のダッシュボードか</b></button><button class="next" data-go="rulemake">次のページ<b>背骨：ルールメイクの考え方 →</b></button></div>
+</section>
+
+<!-- ================= 02 RULEMAKE ================= -->
+<section class="page" id="p-rulemake">
+  <div class="ph">
+    <div class="kick">はじめに｜02</div>
+    <h1>背骨：ルールメイク ── 売り込むのではなく、選ばれる前提を設計する。</h1>
+    <p class="sub">このダッシュボードは単なる計測ツールではなく、IDEATECH の「ルールメイク」をAI時代に実行するための計器盤として設計されています。Strategy 側のシート構成はこの考え方をそのまま形にしたものです。</p>
+  </div>
+
+  <div class="why"><div class="k">ルールメイクの定義</div>
+    <p>「選ばれる基準」を、調査データを使って意図的に設計する行為。AI時代には、その基準を人だけでなくAIの判断軸にも埋め込んでいく。<b>商品を変えるのではなく、選び方を変える。</b></p></div>
+
+  <p>代表例が P&amp;G のアリエールです。かつて洗剤市場の選定基準は「白くなるか（漂白性能）」でした。この基準では各社の機能差は小さく、価格競争に陥ります。アリエールは大学との実証実験やアンケート調査を用いて「これからは<b>除菌率</b>で選ぶべき」という新しい基準を市場に提示しました。商品の性能を変えたのではなく、選ばれる基準を変えたことで、価格競争から抜け出した——という構図です。</p>
+
+  <h2>陥りやすい失敗：「自社都合の基準づくり」</h2>
+  <div class="grid2">
+    <div class="card"><div class="k">欠陥 ①　面白くない</div><p class="lead">「当社の長年の実績で選ぶべき」といった基準は、聞き手には自社アピールにしか映りません。社会的な広がりがないため、メディアは取り上げず、人は話題にせず、調査リリースとして拡散しません。</p></div>
+    <div class="card"><div class="k">欠陥 ②　機能しない</div><p class="lead">社会的な裏付けのない基準はポジショントークと判断されます。第三者メディアに載らなければAIが参照する引用元にならず、AIの判断軸にも市場の常識にも入り込めません。</p></div>
+  </div>
+  <div class="note"><b>ここが分かれ目：</b>ルールメイクの効果は、「自社が有利になる」と「社会が関心を持つ」が<b>重なる一点</b>を見つけられるかで決まります。自社都合で止めた瞬間に、ルールメイクは単なる宣伝に落ちます。実務上は、自社の都合を社会の問いに言い換える作業になります。<br><br>
+  自社都合（NG）：「当社の○○機能は他社にない」<br>社会の問い（OK）：「○○ができていないことで、現場ではどんな不便や損失が起きているのか」</div>
+
+  <h2>ルールメイクの二つの型</h2>
+  <table>
+    <tr><th style="width:100px"></th><th>型① 選定基準提示型</th><th>型② 課題表出型</th></tr>
+    <tr><td class="i">やること</td><td>「これからは○○で選ぶべき」と選び方の基準を直接提示する</td><td>「いま、こういう課題が放置されている」と問題そのものを可視化する</td></tr>
+    <tr><td class="i">効き方</td><td>買い手の判断軸を直接書き換える（直接的）</td><td>課題に答えられる存在が評価軸の上位に来る（間接的）</td></tr>
+    <tr><td class="i">向く場面</td><td>自社の強みが明確で、買い手も選ぶ基準を意識している領域</td><td>買い手がまだ問題に気づいていない／基準が定まっていない領域</td></tr>
+    <tr><td class="i">代表例</td><td>アリエール「除菌で選ぶ」</td><td>シムトップス「4割が方式の違いを知らずに選定」</td></tr>
+  </table>
+  <p>多くの場合、<b>型②で課題を表出させてから型①で基準を提示する二段構え</b>が効きます。「こういう問題がある（課題表出）→ だからこう選ぶべき（基準提示）」という流れです。</p>
+
+  <h2>調査は、結論から逆算して設計する</h2>
+  <p>設問から考えてはいけません。「どんな基準・課題を市場に置きたいか」という結論を先に決め、そこから逆算します。Strategy の <b>-4 施策リスト</b>は、この5ステップをそのままフォーマットにしたものです。</p>
+  <div class="flow">
+    <div class="st"><div class="n">1</div><div class="t">VS構造を描く</div><div class="d">誰と比較されるのかを最低5つ洗い出す。競合A／旧来のやり方／何もしない選択など。VS構造が1つだと基準も1つに固定される。</div></div>
+    <div class="st"><div class="n">2</div><div class="t">置きたい基準を決める</div><div class="d">「この基準なら自社が残り競合が落ちる」軸、または「この課題を可視化すれば自社が浮上する」課題を設定。型①か型②かを選ぶ。</div></div>
+    <div class="st"><div class="n">3</div><div class="t">社会的関心とつなぐ</div><div class="d">時事性・公益性・意外性のいずれかにかける。「この数字が出たら、自社と無関係な人でも気になるか」が判断基準。</div></div>
+    <div class="st"><div class="n">4–5</div><div class="t">設問化 →<br>プロンプト逆算</div><div class="d">見出しになる数字（「4割が」「7割が知らない」）を先に決めてから設問を組む。最後に「AIにこう聞かれたとき引用され推薦されるか」で検証する。</div></div>
+  </div>
+  <div class="talk"><div class="k">説明のポイント</div>
+    Step 5 の「プロンプト逆算」が、そのまま Monitoring ③ の計測プロンプト設計に一致します。<b>企画をつくる言葉と、効果を測る言葉が同じ</b>——これが Monitoring と Strategy を2枚セットにしている一番の理由です。</div>
+
+  <h3>出稿前チェックリスト（そのまま使えます）</h3>
+  <ol>
+    <li>自社都合だけの基準になっていないか。社会的関心と重なっているか。</li>
+    <li>調査データなしに基準を主張していないか。すべての基準・課題に数字の裏付けがあるか。</li>
+    <li>VS構造を1つしか考えていないのではないか。複数の構造から最良の基準を選んだか。</li>
+    <li>課題が一般論すぎて自社につながらない、または自社につながりすぎて露骨になっていないか。</li>
+    <li>設問が誘導的すぎて調査の信頼性を損なっていないか。</li>
+    <li>見出しになる数字を想定できているか。何の数字でニュースにするかを言えるか。</li>
+  </ol>
+
+  <div class="pager"><button data-go="context">前のページ<b>← 前提：AI時代の買われ方</b></button><button class="next" data-go="structure">次のページ<b>2枚の関係と月次サイクル →</b></button></div>
+</section>
+
+<!-- ================= 03 STRUCTURE ================= -->
+<section class="page" id="p-structure">
+  <div class="ph">
+    <div class="kick">はじめに｜03</div>
+    <h1>Monitoring と Strategy、2枚の関係。</h1>
+    <p class="sub">片方だけでは回りません。Monitoring が「現在地と成果」を、Strategy が「そこへ至る打ち手」を担い、月次で往復します。</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><div class="k">① MONITORING ／ 測る</div>
+      <p><b>問い：いま、AI上で何が起きているか</b></p>
+      <p class="lead">サイトがLLMに拾われる状態か（基礎診断20項目）。AI経由でどれだけ流入・CVしたか。指名10＋非指名40プロンプト×4LLMで、いま誰が推奨されているか。第三者からのサイテーションはどれだけ積み上がったか。<br><br>毎月同じ条件で取得するため、<b>前月比で語れる</b>のが特徴です。</p></div>
+    <div class="card"><div class="k">② STRATEGY ／ 仕掛ける</div>
+      <p><b>問い：AIの推奨基準に、どう入り込むか</b></p>
+      <p class="lead">3つのペルソナごとに、AIが認識している強みとRTB（証拠）を棚卸し。LLMが実際に何を基準に・どの企業を推薦しているかを取得してマッピングし、「AI認知が弱く、自社が強い」空白＝ルールメイクの本命領域を特定します。<br><br>出力は<b>そのまま発注できる調査企画案</b>です。</p></div>
+  </div>
+
+  <h2>月次で回るサイクル</h2>
+  <div class="flow">
+    <div class="st"><div class="n">1</div><div class="t">測る</div><div class="d">Monitoring で現在地を定量化。どのプロンプト・どのLLMで負けているかをセル単位で特定する。</div></div>
+    <div class="st"><div class="n">2</div><div class="t">読み解く</div><div class="d">Strategy でLLMの推薦基準を取得し、AI認知と自社の強みを4象限にマッピング。空白を見つける。</div></div>
+    <div class="st"><div class="n">3</div><div class="t">仕掛ける</div><div class="d">ルールメイク調査で「選ばれる基準」を設計・発信。第三者メディア×構造化コンテンツの二層で展開する。</div></div>
+    <div class="st"><div class="n">4</div><div class="t">検証する</div><div class="d">翌月の Monitoring で推奨状況・サイテーション・流入/CVの変化を確認し、1へ戻る。</div></div>
+  </div>
+
+  <h2>指標の階層 ── どれが先に動くか</h2>
+  <table>
+    <tr><th style="width:120px">階層</th><th style="width:170px">シート</th><th>役割と動くタイミング</th></tr>
+    <tr><td class="i">基礎条件</td><td>① 基礎診断</td><td>そもそもLLMに読み取られる状態か。ここが低いと他の施策が効きにくい。改善すれば1〜2か月で反映されうる。</td></tr>
+    <tr><td class="i">中間指標</td><td>④ サイテーション</td><td>第三者からの言及。施策を打つと<b>最も早く動く</b>。増減が翌月すぐ見える。</td></tr>
+    <tr><td class="i">結果指標①</td><td>③ 推奨状況</td><td>AIの回答内での扱い。サイテーションに遅れて動く。⚫︎/▲の変化として現れる。</td></tr>
+    <tr><td class="i">結果指標②</td><td>② 流入・CV</td><td>事業成果。最も遅行する。単月の増減に一喜一憂せず、③④とセットで読む。</td></tr>
+    <tr><td class="i">環境</td><td>⑤ AI TOPICS</td><td>自社要因か外部要因かを切り分けるための地図。</td></tr>
+  </table>
+  <div class="talk"><div class="k">説明のポイント</div>
+    「効果はいつ出ますか？」と聞かれたら、この階層で答えます。<b>④が先に動き、③が続き、②が最後</b>。だから結果指標だけでなく中間指標を同じ画面に置いています。②だけを見て「効果なし」と判断してしまうのが、LLMOで最も多い失敗です。</div>
+
+  <div class="pager"><button data-go="rulemake">前のページ<b>← 背骨：ルールメイクの考え方</b></button><button class="next" data-go="m-overview">次のページ<b>Monitoring シート構成 →</b></button></div>
+</section>
+
+<!-- ================= M0 ================= -->
+<section class="page" id="p-m-overview">
+  <div class="ph">
+    <div class="kick">① DASHBOARD / MONITORING</div>
+    <h1>Monitoring のシート構成</h1>
+    <p class="sub">「★サマリで概況を掴み、①〜④で原因を辿り、⑤で環境変化を確認する」という順に読む設計です。左メニューから各シートの詳細に進めます。</p>
+  </div>
+
+  <figure style="max-width:420px"><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">実際のサイドバー</span><span class="z">クリックで拡大</span></div><img src="mon-sidebar.webp" alt="Monitoringのサイドバー" loading="lazy"></div>
+    <figcaption>シートは全13枚。番号体系（★／①〜⑤）はそのまま指標の階層に対応しています。</figcaption></figure>
+
+  <h2>シート一覧</h2>
+  <table>
+    <tr><th style="width:62px">No.</th><th style="width:210px">シート</th><th>何が載っているか</th></tr>
+    <tr><td class="i">★</td><td class="i">前月との差分</td><td>流入/CVの増減、推奨ステータス（⚫︎↔▲）が変わった行、指名言及率の変化、新規サイテーション</td></tr>
+    <tr><td class="i">★</td><td class="i">当月の実績所感</td><td>①〜④の4軸それぞれについての文章サマリ。次の打ち手まで書き切る</td></tr>
+    <tr><td class="i">①-1</td><td class="i">評点定義</td><td>基礎診断20項目の採点基準（5点/3点/1点）と確認方法</td></tr>
+    <tr><td class="i">①-2</td><td class="i">基礎診断</td><td>A〜Dの4カテゴリ×5項目＝20項目のスコア、レーダーチャート、各項目の評価理由</td></tr>
+    <tr><td class="i">②-1</td><td class="i">流入指標 (SS)</td><td>サイト全体／オーガニック／AI経由の月次推移、指名検索数、LLMカテゴリ別内訳</td></tr>
+    <tr><td class="i">②-2</td><td class="i">コンバージョン (CV)</td><td>全体CV／オーガニックCV／AI経由CVの月次推移、AI経由CVの定義別カウント</td></tr>
+    <tr><td class="i">③-1</td><td class="i">指名プロンプト言及状況</td><td>社名を含む10プロンプト×4LLM＝40セルの言及状況と応答全文</td></tr>
+    <tr><td class="i">③-2</td><td class="i">非指名プロンプト推奨状況</td><td>社名を含まない40プロンプト×4LLM×5〜6社の⚫︎/▲マトリクス（160セル/社）</td></tr>
+    <tr><td class="i">③-3</td><td class="i">非指名プロンプト応答内容</td><td>上記の根拠となる応答全文。自社/競合をハイライト表示</td></tr>
+    <tr><td class="i">④-1〜3</td><td class="i">サイテーション</td><td>ブランド単位（コーポレート／プロダクト／新サービス）で、被引用の一覧をDR付きで</td></tr>
+    <tr><td class="i">⑤-1〜3</td><td class="i">AI TOPICS</td><td>主要AIニュース、日本国内の利用者数推移、機能アップデートの時系列</td></tr>
+  </table>
+
+  <div class="note"><b>④が複数枚ある理由：</b>サイテーションは「会社名」「プロダクト名」「新サービス名」で全く別の積み上がり方をします。自社事例では、コーポレートが393件・高DR比率75%に対して、プロダクト（リサピー®）は3,367件と約8.6倍。<b>量ではプロダクトが強く、質ではコーポレートが強い</b>という構造が、分けて数えて初めて見えます。ブランドが複数あるなら、この単位で分けるのが実務的です。</div>
+
+  <div class="pager"><button data-go="structure">前のページ<b>← 2枚の関係と月次サイクル</b></button><button class="next" data-go="m-diff">次のページ<b>★ 前月との差分 →</b></button></div>
+</section>
+
+<!-- ================= M-DIFF ================= -->
+<section class="page" id="p-m-diff">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ★ 更新サマリ</div>
+    <h1>★ 前月との差分</h1>
+    <p class="sub">毎月最初に開くシート。「先月と比べて何がどう変わったか」だけを切り出した入口です。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>毎月更新するダッシュボードでは、シートが増えるほど「どこを見ればいいか分からない」状態になります。定例の冒頭で全シートを開いていては時間が足りません。<b>変化した箇所だけを機械的に抽出して先頭に置く</b>ことで、定例のアジェンダをこのシート1枚で決められるようにしています。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:190px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">概況（文章）</td><td>流入・CV・指名検索・推奨状況の変化を、数字と解釈をセットで記述。単なる増減ではなく「なぜそうなったか」まで書く</td></tr>
+    <tr><td class="i">差分KPIカード</td><td>推奨ステータス変化（獲得／喪失）・応答内容の差分・新規サイテーション・直近月サイト流入Δ の4枚</td></tr>
+    <tr><td class="i">① 流入 / CV の前月比</td><td>サイト全体流入／オーガニック流入／AI経由流入／AI経由比率／サイト全体CV／オーガニックCV／AI経由CV／指名検索数（ブランド別）を前月と並列比較</td></tr>
+    <tr><td class="i">② 推奨ステータスの変化</td><td>プロンプト×LLM 単位で、前月から⚫︎↔▲が変わった行だけを抽出</td></tr>
+    <tr><td class="i">③ 指名プロンプト言及状況の変化</td><td>指名10プロンプト×4LLM＝40セルの言及率の推移と、応答文脈の変化を総括</td></tr>
+    <tr><td class="i">④ 新規サイテーション一覧</td><td>当月に新しく検出された被引用をブランド別に列挙</td></tr>
+  </table>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">概況</span><span class="z">拡大</span></div><img src="mon-diff-summary.webp" alt="前月との差分の概況" loading="lazy"></div>
+      <figcaption>数値の羅列ではなく解釈まで書く。「AI経由CVが3件→7件（+133%）と過去最多を大幅更新し、AI経由の“認知だけ”フェーズから“実際にCV化する”フェーズへの移行が数値上明確になった月」のような粒度。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">差分KPIカード</span><span class="z">拡大</span></div><img src="mon-diff-kpis.webp" alt="差分KPIカード" loading="lazy"></div>
+      <figcaption>4枚のカードで「動いた／動いていない」を即判定。すべて0なら、その月は推奨状況に変化がなかったということ。</figcaption></figure>
+  </div>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">① 流入 / CV の前月比</span><span class="z">クリックで拡大</span></div><img src="mon-diff-table.webp" alt="流入・CVの前月比較テーブル" loading="lazy"></div>
+    <figcaption>増減はバッジで色分け。AI経由CVは「流入元＋フォーム回答」の新定義（②-2で解説）を採用しているため、リファラだけでは取れない認知経路も含まれる。</figcaption></figure>
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③ 指名プロンプト言及状況の変化</span><span class="z">拡大</span></div><img src="mon-diff-named.webp" alt="指名プロンプト言及状況の変化" loading="lazy"></div>
+      <figcaption>言及率だけでなく「どんな文脈で紹介されたか」「誤情報やネガティブ言及がなかったか」も総括する。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">④ 新規サイテーション一覧</span><span class="z">拡大</span></div><img src="mon-diff-cit.webp" alt="新規サイテーション一覧" loading="lazy"></div>
+      <figcaption>当月に新しく検出された被引用。打った施策がここに現れるかが、最初の効果確認になる。</figcaption></figure>
+  </div>
+
+  <div class="talk"><div class="k">定例での使い方</div>
+    <ul><li>まずこの1枚を映して「今月の論点はこれです」と提示する</li><li>変化のあった指標だけ、該当シートへドリルダウンする</li><li>「推奨ステータスの変化 0件」も重要な情報。<b>打ち手を変えるべきサイン</b>として扱う</li></ul></div>
+
+  <p class="src"><b>データソース：</b>GA4 ／ Google Search Console ／ HubSpot（CRM） ／ Ahrefs Brand Radar ／ Ahrefs Content Explorer　｜　<b>注意：</b>プロンプトデータは調査日時点のスナップショットのため、厳密な月次比較ではありません。</p>
+
+  <div class="pager"><button data-go="m-overview">前のページ<b>← Monitoring シート構成</b></button><button class="next" data-go="m-review">次のページ<b>★ 当月の実績所感 →</b></button></div>
+</section>
+
+<!-- ================= M-REVIEW ================= -->
+<section class="page" id="p-m-review">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ★ 更新サマリ</div>
+    <h1>★ 当月の実績所感</h1>
+    <p class="sub">4つの指標軸それぞれについて、「何点だったか」ではなく「だから次に何をするか」まで書き切るシート。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>ダッシュボードは数字を並べるところまでは自動化できますが、<b>「その数字がどういう意味か」は人が書かないと残りません。</b>経営層や他部署への共有は、細かいシートではなくこの1枚で足りる状態にしておく——という前提で設計しています。定例で読み上げる原稿でもあります。</p></div>
+
+  <h2>載っている項目</h2>
+  <p>①基礎診断／②流入・CV／③推奨状況／④サイテーション の4ブロック。各ブロックは「現状の数値 → 良い点 → 弱点と構造的な原因 → 次月の優先施策と目標値」の順で構成されます。</p>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">① 基礎診断</span><span class="z">拡大</span></div><img src="mon-review-1.webp" alt="所感：基礎診断" loading="lazy"></div>
+      <figcaption>「B群（権威性・信頼性）3.00が弱点。Wikipedia等の第三者百科事典掲載が1点にとどまる → 次月はWikipedia記事作成 → 監修者情報の明記 → 第三者認証表示の順で B群 3.00→4.50 を目標」まで書く。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">② 流入指標 / コンバージョン</span><span class="z">拡大</span></div><img src="mon-review-2.webp" alt="所感：流入とCV" loading="lazy"></div>
+      <figcaption>「felo・perplexity の日本国内サイトへの初参照が確認された」「GA4が2026-06から独立チャネル『AI Assistant』を新設」など、環境側の変化も併記する。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③ 推奨状況</span><span class="z">拡大</span></div><img src="mon-review-3.webp" alt="所感：推奨状況" loading="lazy"></div>
+      <figcaption>競合との相対順位、LLM別の強弱、最も機会損失の大きいプロンプトを名指しする。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">④ サイテーション</span><span class="z">拡大</span></div><img src="mon-review-4.webp" alt="所感：サイテーション" loading="lazy"></div>
+      <figcaption>①の低スコア項目と④の欠落が同じ原因（例：Wikipedia）であることを明示し、シート間を接続する。</figcaption></figure>
+  </div>
+
+  <div class="talk"><div class="k">書くときのコツ</div>
+    <ul><li>必ず<b>目標値</b>を入れる（「B群 3.00 → 4.50」「メディア掲載カテゴリ 29% → 60%」）</li><li>シート間の因果を書く（「③でPerplexityが弱いのは④の量的不足と連動している」）</li><li>良い数字だけ書かない。<b>4LLM全滅のプロンプト</b>のような機会損失を必ず1つは名指しする</li></ul></div>
+
+  <div class="pager"><button data-go="m-diff">前のページ<b>← ★ 前月との差分</b></button><button class="next" data-go="m-rubric">次のページ<b>①-1 評点定義 →</b></button></div>
+</section>
+
+<!-- ================= M-RUBRIC ================= -->
+<section class="page" id="p-m-rubric">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ① 基礎診断</div>
+    <h1>①-1 評点定義</h1>
+    <p class="sub">後続の基礎診断が「どんな要素で・どう評価されているのか」を固定するためのシート。全案件で共通のルーブリックです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>診断は、基準が曖昧だと担当者や月によってブレます。ブレたスコアは前月比で語れず、ダッシュボードとして機能しません。<b>「何をどう見て、何点をつけるか」を先に固定する</b>ことで、属人性を排除し、時系列比較と他社比較を可能にしています。診断結果に「なぜこの点数か」と聞かれたとき、常にこのシートに戻れる状態を作るのが目的です。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:170px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">カテゴリ説明</td><td>A〜Dの4カテゴリが、それぞれLLMOのどの側面を担うのかの定義</td></tr>
+    <tr><td class="i">20項目 評点定義</td><td>No.1〜20 を群（A/B/C/D）でグループ化し、各行に「診断項目／評価ポイント／確認方法／5点の定義／3点の定義／1点の定義」を併記</td></tr>
+  </table>
+
+  <div class="grid4">
+    <div class="card"><div class="k">A</div><p class="lead"><b>技術的要素・アクセシビリティ</b><br>LLMが企業の情報を正しくクロール・学習できる状態にあるか</p></div>
+    <div class="card"><div class="k">B</div><p class="lead"><b>権威性・信頼性（E-E-A-T）</b><br>「この企業の情報は信頼に足るか」というシグナルが十分に存在するか</p></div>
+    <div class="card"><div class="k">C</div><p class="lead"><b>コンテンツ適合性</b><br>ユーザーの問いに対して、LLMが引用しやすい形式で情報が存在するか</p></div>
+    <div class="card"><div class="k">D</div><p class="lead"><b>外部評価・サイテーション</b><br>Web全体での言及数や評判が十分に存在するか</p></div>
+  </div>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">①-1 カテゴリ説明</span><span class="z">クリックで拡大</span></div><img src="mon-rubric-cat.webp" alt="4カテゴリの説明" loading="lazy"></div>
+    <figcaption>A〜Dはそれぞれ「読み取れるか」「信頼されるか」「引用しやすいか」「言及されているか」に対応する。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">①-1 20項目 評点定義</span><span class="z">クリックで拡大</span></div><img src="mon-rubric-table.webp" alt="20項目の評点定義テーブル" loading="lazy"></div>
+    <figcaption>例：「Wikipediaの有無 ─ 確認方法：Googleで『会社名 Wikipedia』で検索。5点：個別ページが存在／3点：業界名鑑で個別掲載／1点：全く出てこない」。<b>確認方法まで書いてあるので、誰でも同じ手順で再診断できる。</b></figcaption></figure>
+
+  <div class="talk"><div class="k">説明のポイント</div>
+    「診断の点数はどうやって決めているんですか？」に一発で答えられるシートです。<b>スコアの信頼性は、この定義シートの存在で担保されている</b>という順序で説明すると納得感が高くなります。</div>
+
+  <p class="src"><b>データソース：</b>全案件共通のルーブリック（rubric定義）。案件ごとに変更しません。</p>
+
+  <div class="pager"><button data-go="m-review">前のページ<b>← ★ 当月の実績所感</b></button><button class="next" data-go="m-diag">次のページ<b>①-2 基礎診断 →</b></button></div>
+</section>
+
+<!-- ================= M-DIAG ================= -->
+<section class="page" id="p-m-diag">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ① 基礎診断</div>
+    <h1>①-2 基礎診断（サイト20項目）</h1>
+    <p class="sub">そもそもサイトが「LLMに推奨されうる状態」になっているか。理想状態との差分を20項目で評価します。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>推奨されない原因が「発信量が足りない」ではなく、<b>「そもそも読み取られていない／信頼シグナルがない」</b>ことにあるケースは珍しくありません。発信施策に投資する前に、器の側を確認する。ここが低いまま調査リリースを打っても、投資が漏れバケツに注がれます。<br>また、このシートは<b>改善の順序を決めるためのもの</b>でもあります。20項目のうち低スコア項目が何番か分かれば、次月の作業リストがそのまま決まります。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:170px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">スコアヘッダ</td><td>100点満点換算の総合スコアと、最も改善余地の大きいカテゴリを1行で提示</td></tr>
+    <tr><td class="i">概況（文章）</td><td>満点項目数、強いカテゴリ、弱点カテゴリとその構造的な理由、次月の打ち手と目標値</td></tr>
+    <tr><td class="i">KPIカード</td><td>総合スコア／A群／B群／C群／D群 の5枚。各カテゴリは「◯/25点・達成率◯%」で表示</td></tr>
+    <tr><td class="i">カテゴリ別 平均スコア</td><td>A〜Dの4カテゴリ平均（5点満点）のレーダーチャート＋各カテゴリの定義</td></tr>
+    <tr><td class="i">20項目 詳細</td><td>各項目の「No.／群／診断項目／評価ポイント／評価点／理由」。理由は実査に基づく具体記述</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">①-2 KPIカード</span><span class="z">クリックで拡大</span></div><img src="mon-diag-kpis.webp" alt="基礎診断のKPIカード" loading="lazy"></div>
+    <figcaption>自社事例では総合88/100点。C群・D群が満点である一方、B群（権威性・信頼性）が15/25点＝達成率60%で明確な弱点として浮かぶ。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">①-2 カテゴリ別 平均スコア</span><span class="z">クリックで拡大</span></div><img src="mon-diag-radar.webp" alt="カテゴリ別平均スコアのレーダーチャート" loading="lazy"></div>
+    <figcaption>レーダーが内側にへこんだ方向が、そのまま投資すべき方向。右側の4カードにカテゴリ定義が併記されているので、初見でも意味が取れる。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">①-2 20項目 詳細</span><span class="z">クリックで拡大</span></div><img src="mon-diag-items.webp" alt="20項目の詳細評価テーブル" loading="lazy"></div>
+    <figcaption>「クローラビリティ 5点：robots.txtでAIボット（GPTBot等）をブロックしていない。拒否設定なし」のように、点数と根拠がセット。低スコア（1〜2点）の項目が改善優先。</figcaption></figure>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>総合スコアは「85%以上＝高水準」が目安。ただし<b>総合点よりカテゴリの偏りを見る</b></li><li>A群（技術）は一度直せば維持できる。B群（権威性）は時間がかかる。<b>着手順は A → C → B・D</b></li><li>B群の低スコアは、④サイテーションの弱さと連動していることが多い。両方まとめて1つの施策で解く</li></ul></div>
+
+  <p class="src"><b>データソース：</b>サイト実査（robots.txt／Schema.org構造化データ／sitemap.xml／PageSpeed Insights／Googleナレッジパネル／Wikipedia／業界団体・認証表示 ほか）</p>
+
+  <div class="pager"><button data-go="m-rubric">前のページ<b>← ①-1 評点定義</b></button><button class="next" data-go="m-ss">次のページ<b>②-1 流入指標 (SS) →</b></button></div>
+</section>
+
+<!-- ================= M-SS ================= -->
+<section class="page" id="p-m-ss">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ② 結果指標</div>
+    <h1>②-1 流入指標 (SS)</h1>
+    <p class="sub">サイト全体・オーガニック・AI経由の月次推移を、LLM単位まで分解して追います。加えて「AIで知って指名検索で来た」経路も同じシートで。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>GA4 の標準レポートでは「AI経由」がひとまとまりで、<b>どのAIから来たのかが分かりません。</b>また、AIで推奨を見たユーザーの多くはリンクを踏まず、社名を検索してから来訪します。この2つを補うために、(1) AI経由をカテゴリ×LLMまで分解し、(2) 指名検索数を同じシートに並置しています。<br>「AI対策の効果を数字で説明したい」という要望に、このシート単体で答えられる状態を目指した設計です。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">KPIカード</td><td>当月のサイト全体流入／オーガニック流入／AI経由流入／AI経由比率（すべて前月比つき）</td></tr>
+    <tr><td class="i">サイト全体流入数の月次推移</td><td>期間平均を基準線に、全体（強調）・オーガニック/AI経由（参考）・AI経由比率（右軸）を重ねた複合チャート</td></tr>
+    <tr><td class="i">指名検索数の月次推移</td><td>Search Console のクリック数を、ブランド系列ごと（例：プロダクト名系／社名系）に分けて集計</td></tr>
+    <tr><td class="i">AI経由流入数の月次推移</td><td>AI経由のみを抽出した単独ライン（積み上げとは別軸で細かい変化を見る）</td></tr>
+    <tr><td class="i">LLMカテゴリ別（スタック）</td><td>大手汎用LLM（対話型）／LLM検索エンジン（情報収集特化型）／SNS・プラットフォーム統合型／開発・リサーチ特化型 の4カテゴリで積み上げ</td></tr>
+    <tr><td class="i">SS サマリ系列テーブル</td><td>全体／オーガニック／AI経由／AI経由比率の月次生数値と合計（31か月分）</td></tr>
+    <tr><td class="i">カテゴリ × LLM 詳細内訳</td><td>chatgpt／gemini／claude／perplexity／felo… とLLM単位の月次内訳。0が続く行は自動で非表示になり、初参照が発生した瞬間に行が追加される</td></tr>
+  </table>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">KPIカード</span><span class="z">拡大</span></div><img src="mon-ss-kpis.webp" alt="流入KPIカード" loading="lazy"></div><figcaption>当月値と前月比を4枚で。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">サイト全体流入数の月次推移</span><span class="z">拡大</span></div><img src="mon-ss-chart.webp" alt="サイト全体流入数の月次推移" loading="lazy"></div><figcaption>期間平均の基準線があるので、単月の増減が「平常運転か異常か」を即判断できる。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">指名検索数の月次推移</span><span class="z">拡大</span></div><img src="mon-ss-brand.webp" alt="指名検索数の月次推移" loading="lazy"></div><figcaption>社名系とプロダクト名系を分けて集計。AI推奨の波及は、まず指名検索に現れることが多い。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">AI経由流入数の月次推移</span><span class="z">拡大</span></div><img src="mon-ss-ai.webp" alt="AI経由流入数の月次推移" loading="lazy"></div><figcaption>絶対数がまだ小さい領域なので、全体チャートとは別軸で単独表示する。</figcaption></figure>
+  </div>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">AI経由流入：LLMカテゴリ別（スタック）</span><span class="z">クリックで拡大</span></div><img src="mon-ss-stack.webp" alt="LLMカテゴリ別の積み上げ棒グラフ" loading="lazy"></div>
+    <figcaption>「対話型LLMは安定化フェーズ、AI検索エンジン型はこれから」といった構造変化が読める。自社事例ではAI経由流入が2024年60件→2025年371件（約6.2倍）。</figcaption></figure>
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">SS サマリ系列テーブル</span><span class="z">拡大</span></div><img src="mon-ss-table.webp" alt="SSサマリ系列テーブル" loading="lazy"></div><figcaption>グラフの元数値。そのまま社内資料に転記できる。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">カテゴリ × LLM 詳細内訳</span><span class="z">拡大</span></div><img src="mon-ss-llm.webp" alt="カテゴリ×LLMの詳細内訳" loading="lazy"></div><figcaption>LLM単位の月次内訳。新興LLMからの初参照を見逃さないための行自動追加ロジックつき。</figcaption></figure>
+  </div>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>AI経由の<b>絶対数はまだ小さい</b>。伸び率と構成比の変化で読む</li><li>特定LLMの初参照（例：Perplexity／Felo）は<b>新しい入口が開いたサイン</b>。③でそのLLMの推奨状況を確認する</li><li>指名検索が伸びていて直接流入が伸びていない場合、AI推奨は効いている可能性が高い</li></ul></div>
+
+  <p class="src"><b>データソース：</b>GA4（「閲覧者」以上の権限）／ Google Search Console（「制限付き」以上の権限）</p>
+
+  <div class="pager"><button data-go="m-diag">前のページ<b>← ①-2 基礎診断</b></button><button class="next" data-go="m-cv">次のページ<b>②-2 コンバージョン (CV) →</b></button></div>
+</section>
+
+<!-- ================= M-CV ================= -->
+<section class="page" id="p-m-cv">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ② 結果指標</div>
+    <h1>②-2 コンバージョン (CV)</h1>
+    <p class="sub">AI経由のCVを、リファラだけでなく「フォーム回答」も含めた3条件で捕捉します。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>AI経由CVは、従来定義（GAのセッションソース）ではほぼ0件になります。AIの回答を見たユーザーはリンクを踏まず、後日あらためて社名で検索したり、直接URLを打ったりするからです。<b>従来定義0件／新定義7件</b>という差が実際に発生します。<br>そこで、トラフィック・意思決定経路・認知経路の3つの入口を用意し、いずれかに合致すればAI経由としてカウントする設計にしています。「AI対策はCVに効いているのか」に答えるための、実務的な折衷案です。</p></div>
+
+  <h2>AI経由CVの定義（3条件のいずれか）</h2>
+  <table>
+    <tr><th style="width:130px">条件</th><th style="width:190px">判定材料</th><th>意味</th></tr>
+    <tr><td class="i"><span class="tag">トラフィック</span></td><td>CRMの流入元＝AIリファラル</td><td>AIの回答からリンクを踏んで来訪し、そのままCVした</td></tr>
+    <tr><td class="i"><span class="tag">意思決定経路</span></td><td>資料DLフォーム「最も参考にした情報源」＝「AIによる情報集約・比較」</td><td>検討プロセスの中でAIを判断材料に使った</td></tr>
+    <tr><td class="i"><span class="tag">認知経路</span></td><td>フォーム「当社を最初に知ったきっかけ」＝「AI検索・対話型AI」</td><td>そもそも自社をAI経由で知った</td></tr>
+  </table>
+  <div class="note"><b>導入時の推奨セットアップ：</b>この定義を使うには、フォームに「当社を最初に知ったきっかけ」の選択肢へ<b>「AI検索・対話型AI」を追加</b>しておく必要があります。設問を足すだけなので初期コストは小さく、効果測定の解像度は大きく変わります。あわせて GA4 が 2026-06 に新設した独立チャネル「AI Assistant」の単独モニタリングもおすすめしています。</div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">KPIカード</td><td>当月のサイト全体CV／オーガニックCV／AI経由CV／AI経由CV比率（前月比つき）</td></tr>
+    <tr><td class="i">サイト全体CVの月次推移</td><td>期間平均を基準線に、全体CV（強調）とオーガニック・AI経由CV（参考）を重ねる</td></tr>
+    <tr><td class="i">CV サマリ系列テーブル</td><td>全体／オーガニック／AI経由／AI経由比率の月次生数値と合計</td></tr>
+    <tr><td class="i">AI経由CV：月次カウント</td><td>上記3条件に合致した新規コンタクトの月次件数と累計。定義そのものも画面上に明記</td></tr>
+    <tr><td class="i">AI経由CV：CV企業リスト</td><td>該当した企業名・日付・合致条件・送信フォーム名の一覧（※本ページでは非掲載）</td></tr>
+    <tr><td class="i">カテゴリ × LLM 詳細内訳</td><td>どのLLM起点のCVだったかの月次内訳</td></tr>
+  </table>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">KPIカード</span><span class="z">拡大</span></div><img src="mon-cv-kpis.webp" alt="CVのKPIカード" loading="lazy"></div><figcaption>AI経由CV比率も指標として置く。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">サイト全体CVの月次推移</span><span class="z">拡大</span></div><img src="mon-cv-chart.webp" alt="サイト全体CVの月次推移" loading="lazy"></div><figcaption>CV全体のトレンドの中でAI経由がどう立ち上がるかを見る。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">CV サマリ系列テーブル</span><span class="z">拡大</span></div><img src="mon-cv-table.webp" alt="CVサマリ系列テーブル" loading="lazy"></div><figcaption>自社事例では、AI経由CVが2026年1月に初発生し、5月3件→6月7件と加速している。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">AI経由CV：月次カウント</span><span class="z">拡大</span></div><img src="mon-cv-hubspot.webp" alt="AI経由CVの月次カウント" loading="lazy"></div><figcaption>カウント定義を画面上に明記しているので、「この数字は何を数えているのか」で議論が止まらない。</figcaption></figure>
+  </div>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">AI経由CV：カテゴリ × LLM 詳細内訳</span><span class="z">クリックで拡大</span></div><img src="mon-cv-llm.webp" alt="CVのカテゴリ×LLM内訳" loading="lazy"></div>
+    <figcaption>流入と同じ粒度でCVも分解する。流入は多いがCVが出ないLLM＝受け皿ページの改善余地、と読める。</figcaption></figure>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>従来定義と新定義の<b>両方を出す</b>。「定義を変えて水増しした」と見られないための作法</li><li>企業リストの業種を見る。大手が並び始めたら<b>AIレコメンド起点の商談確度が上がっているサイン</b></li><li>AI経由流入が増えているのにCVが出ないなら、次の打ち手は発信ではなく<b>受け皿ページのCTA整備</b></li></ul></div>
+
+  <p class="src"><b>データソース：</b>GA4 ／ HubSpot 等のCRM・MA（新規コンタクト、インポート除外）／ フォーム回答</p>
+
+  <div class="pager"><button data-go="m-ss">前のページ<b>← ②-1 流入指標 (SS)</b></button><button class="next" data-go="m-named">次のページ<b>③-1 指名プロンプト言及状況 →</b></button></div>
+</section>
+
+<!-- ================= M-NAMED ================= -->
+<section class="page" id="p-m-named">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ③ 結果指標（推奨状況）</div>
+    <h1>③-1 指名プロンプト言及状況</h1>
+    <p class="sub">社名・サービス名を出して聞かれたとき、AIは自社を正しく説明できているか。守りの地盤を測るシートです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>検討の終盤、買い手は必ず社名で聞きます。「◯◯社ってどう？」「◯◯の料金は？」「◯◯と△△、どっちがいい？」——ここでAIが<b>誤った情報を返したり、競合を併記して流出させたり</b>していると、それまでの集客がすべて漏れます。<br>指名文脈は「取りに行く」より「守る」領域です。まずここが完成しているかを確認してから、非指名（③-2）に進むのが順序です。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">概況</td><td>10プロンプト×4LLM＝40セル中の自社言及数、同時に併記された競合の顔ぶれ、応答内容の質（ポジティブ／誤情報／ネガティブ）の総括</td></tr>
+    <tr><td class="i">プロンプト一覧（カテゴリ別）</td><td>A サービスの基礎理解・評判／B 料金とコストパフォーマンス／C 競合比較・代替手段／D 活用事例・期待できる成果／E 導入フロー・社内リソースの負担 の5カテゴリにアコーディオンで整理</td></tr>
+    <tr><td class="i">プロンプト単位の詳細</td><td>各プロンプトごとに、4LLMの⚫︎/▲、併記された競合ブランドのチップ、応答文字数、応答全文</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③-1 概況</span><span class="z">クリックで拡大</span></div><img src="mon-named-summary.webp" alt="指名プロンプトの概況" loading="lazy"></div>
+    <figcaption>自社事例では指名40セル中、プロダクト名は40/40（100%）、社名は22/40（55%）。「プロダクトは知られているが運営元とは結びついていない」という課題がここで見える。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③-1 プロンプト一覧（展開時）</span><span class="z">クリックで拡大</span></div><img src="mon-named-list.webp" alt="指名プロンプト一覧の展開表示" loading="lazy"></div>
+    <figcaption>プロンプトごとに4LLMの⚫︎/▲と、同時に併記された競合ブランドを表示。「自社は出るが、必ず特定の競合と並列される」といった立ち位置まで分かる。</figcaption></figure>
+
+  <h3>プロンプト設計の考え方</h3>
+  <p>指名10プロンプトは、検討終盤で実際に投げられる問いを検討フェーズごとに配分します。「評判」「料金」「競合比較」「事例」「導入負担」——この5カテゴリを外すと、指名文脈のリスク（誤情報・流出）を取りこぼします。</p>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>まず<b>誤情報とネガティブ言及がゼロか</b>を確認する。ここは最優先で潰す</li><li>料金・費用感の数値情報がAIに取得されていないケースが多い。「高そう」という漠然としたイメージだけで語られていないか</li><li>プロダクト名と社名の言及率に差があるなら、<b>両者を紐づけるコンテンツ</b>が不足している</li></ul></div>
+
+  <p class="src"><b>データソース：</b>Ahrefs Brand Radar（月1回の自動計測。ChatGPT／Gemini／Copilot／Perplexity の4LLM）</p>
+
+  <div class="pager"><button data-go="m-cv">前のページ<b>← ②-2 コンバージョン (CV)</b></button><button class="next" data-go="m-matrix">次のページ<b>③-2 非指名プロンプト推奨状況 →</b></button></div>
+</section>
+
+<!-- ================= M-MATRIX ================= -->
+<section class="page" id="p-m-matrix">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ③ 結果指標（推奨状況）</div>
+    <h1>③-2 非指名プロンプト推奨状況</h1>
+    <p class="sub">社名を出さずに聞かれたとき、候補に入れているか。ダッシュボード全体の中核になるシートです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>新規の買い手は、まだ自社を知りません。「おすすめの◯◯会社は？」「◯◯で失敗しない選び方は？」——この非指名の問いで候補に入っていなければ、そもそも検討リストに載りません。<b>ここが新規獲得の入口</b>です。<br>さらに重要なのは、負けている場所が<b>セル単位で特定できる</b>こと。プロンプト×LLMの2軸で並べることで、「Perplexityだけ全滅」「この分類のプロンプトが弱い」といった構造が見え、打ち手が具体化します。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">概況</td><td>5〜6社ブランドの言及数ランキング、LLM別のヒット傾向、カテゴリ別の強弱と次月の方針</td></tr>
+    <tr><td class="i">ブランド別 言及数カード</td><td>各社の「◯/160セル（◯%）」を横並び。自社にはマークを付けて識別</td></tr>
+    <tr><td class="i">⚫︎/▲ マトリクス</td><td>行＝プロンプト（No.・分類・本文）、列＝ブランド×4LLM。⚫︎＝言及あり／▲＝言及なし。左3列は固定で横スクロール</td></tr>
+    <tr><td class="i">検索・分類フィルタ</td><td>プロンプト本文/分類での絞り込み、分類セレクトによる表示切り替え</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③-2 ブランド別 言及数</span><span class="z">クリックで拡大</span></div><img src="mon-matrix-kpis.webp" alt="ブランド別の言及数カード" loading="lazy"></div>
+    <figcaption>自社事例では160セル中、自社60（37.5%）で1位。ただし「業界での知名度が高い配信インフラ企業が2位」「プロダクト名の運営元企業が最下位」など、体感とズレる勢力図が定量で出る。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③-2 非指名プロンプト × 4LLM ⚫︎/▲ マトリクス</span><span class="z">クリックで拡大</span></div><img src="mon-matrix.webp" alt="非指名プロンプトのマトリクス" loading="lazy"></div>
+    <figcaption><b>このシートが打ち手の設計図になります。</b>▲が横に並ぶ行＝そのプロンプトでは誰にも勝てていない領域。▲が縦に並ぶ列＝そのLLMが構造的に弱い。分類列があるので「総合的なおすすめ」「戦略・基本」といったカテゴリ単位の傾向も追える。</figcaption></figure>
+
+  <h3>プロンプト40件の分類（例）</h3>
+  <div class="chips">
+    <span class="chip"><b>総合的なおすすめ</b></span><span class="chip"><b>戦略・基本</b></span><span class="chip"><b>費用・料金</b></span>
+    <span class="chip"><b>メディア掲載・PR強化</b></span><span class="chip"><b>サポート範囲・品質</b></span><span class="chip"><b>スピード・体制</b></span>
+    <span class="chip"><b>LLMO/GEO対策</b></span><span class="chip"><b>比較・代替</b></span>
+  </div>
+  <p class="lead">分類を持たせておくと、「高関与プロンプトでは強いが、機能特化プロンプトでは弱い」といった<b>カテゴリ単位の課題設定</b>ができます。次に作るコンテンツのテーマは、この分類の弱いところから決めます。</p>
+
+  <div class="talk"><div class="k">説明のポイント</div>
+    <ul><li>「AI対策の現在地」を1枚で示すなら、このマトリクスを見せるのが最も速い</li><li>特定LLMだけ全滅している場合、そのLLMのアルゴリズム特性から原因を逆算する（例：Perplexityは被リンク・サイテーション重視 → ④の量が効く）</li><li>検索ボリュームの大きいプロンプトで4LLM全滅なら、それが<b>最大の機会損失</b>。次の調査企画のテーマ候補になる</li></ul></div>
+
+  <p class="src"><b>データソース：</b>Ahrefs Brand Radar（非指名40プロンプト × 4LLM × 自社/競合5〜6社＝1社あたり160セル）</p>
+
+  <div class="pager"><button data-go="m-named">前のページ<b>← ③-1 指名プロンプト言及状況</b></button><button class="next" data-go="m-resp">次のページ<b>③-3 非指名プロンプト応答内容 →</b></button></div>
+</section>
+
+<!-- ================= M-RESP ================= -->
+<section class="page" id="p-m-resp">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ③ 結果指標（推奨状況）</div>
+    <h1>③-3 非指名プロンプト応答内容</h1>
+    <p class="sub">⚫︎/▲の根拠となる応答全文。「載っているか」だけでなく「どう載っているか」を見るシートです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>マトリクス（③-2）は⚫︎/▲の二値なので、<b>質が見えません。</b>同じ⚫︎でも「筆頭で推薦されている」のと「その他大勢として名前だけ挙がっている」のでは意味が違います。誤った文脈で紹介されているケースもあります。<br>また、実際の応答文には<b>AIがどんな引用元を参照したかのリンク</b>が含まれます。これは④サイテーション施策の直接のヒントになります。「なぜこの会社が推されているのか」を読むためのシートです。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">KPIカード</td><td>プロンプト総数・分類数・自社言及セル数と言及率・回答セル回収率・競合の言及率</td></tr>
+    <tr><td class="i">検索／分類フィルタ</td><td>プロンプト本文・分類での絞り込み</td></tr>
+    <tr><td class="i">応答全文（分類別アコーディオン）</td><td>プロンプトごとに、4LLMそれぞれの応答全文。自社は黄、競合は紫でハイライト。引用元リンクもそのまま表示</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③-3 KPIカード</span><span class="z">クリックで拡大</span></div><img src="mon-resp-kpis.webp" alt="応答内容のKPIカード" loading="lazy"></div>
+    <figcaption>回答セル回収率100%＝計測が正しく回っていることの確認にもなる。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③-3 応答全文（展開時）</span><span class="z">クリックで拡大</span></div><img src="mon-resp.webp" alt="LLM応答全文とハイライト" loading="lazy"></div>
+    <figcaption>実際の応答本文。自社・競合のハイライトに加え、AIが参照した記事へのリンクが本文中に残る。<b>「どのメディアの、どの記事がAIに読まれているか」がそのまま分かる。</b></figcaption></figure>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>⚫︎の中身を分類する：<b>筆頭推薦／並列／その他大勢／注釈</b>。並列以下なら改善余地</li><li>本文中の引用元URLを控える。<b>そこが競合の勝ち筋</b>であり、自社が掲載を取りに行くべきメディア</li><li>誤情報を見つけたら、その論点を扱うコンテンツを自社サイトに用意する（訂正はコンテンツでしか効かない）</li></ul></div>
+
+  <p class="src"><b>データソース：</b>Ahrefs Brand Radar（応答全文）</p>
+
+  <div class="pager"><button data-go="m-matrix">前のページ<b>← ③-2 非指名プロンプト推奨状況</b></button><button class="next" data-go="m-cit">次のページ<b>④ サイテーション →</b></button></div>
+</section>
+
+<!-- ================= M-CIT ================= -->
+<section class="page" id="p-m-cit">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ④ 中間指標</div>
+    <h1>④ サイテーション</h1>
+    <p class="sub">第三者からの言及を、ドメインの権威性（DR）と鮮度つきで積み上げる。推奨の「燃料」を測るシートです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>③の推奨状況は結果であって、原因ではありません。原因の多くはサイテーション——<b>第三者が自社をどれだけ、どの権威で語っているか</b>にあります。AI回答の引用の8割超が第三者情報由来、最頻引用ページの約65%が高権威ドメイン（DR80+）由来という前提に立てば、ここが薄いままでは推奨は増えません。<br>そして施策を打ったとき、<b>最初に動くのがこの指標</b>です。流入やCVより先に反応するため、先行指標として月次で追います。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">KPIカード</td><td>総言及数／被リンクあり（DR&gt;0）／高DR（70+）／被リンクなし（DR=0）。それぞれ構成比つき</td></tr>
+    <tr><td class="i">概況</td><td>他ブランドとの相対量、質（高DR比率）の評価、構造的な課題と次月のKPI</td></tr>
+    <tr><td class="i">フィルタ</td><td>被リンクあり／高DR 70+／最上位 90+／被リンクなし／全件 の切り替え、タイトル・URL検索</td></tr>
+    <tr><td class="i">サイテーション一覧</td><td>No.／公開日／タイトル／ドメイン／DR。100件ずつページ送り</td></tr>
+  </table>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">④-1 KPIカード（コーポレート）</span><span class="z">拡大</span></div><img src="mon-cit-kpis.webp" alt="サイテーションKPI（コーポレート）" loading="lazy"></div>
+      <figcaption>自社事例：総言及393件、うち高DR(70+)が295件＝75.1%。<b>量は少ないが質は高い</b>。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">④-2 KPIカード（プロダクト）</span><span class="z">拡大</span></div><img src="mon-cit-risapy-kpis.webp" alt="サイテーションKPI（プロダクト）" loading="lazy"></div>
+      <figcaption>同じ会社のプロダクト名では3,367件。<b>ブランドを分けて数えるからこそ見える差</b>で、打ち手も別々になる。</figcaption></figure>
+  </div>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">④-1 サイテーション一覧</span><span class="z">クリックで拡大</span></div><img src="mon-cit-list.webp" alt="サイテーション一覧テーブル" loading="lazy"></div>
+    <figcaption>DR90+の行は色が変わるので、上位メディアの獲得状況が一目で分かる。日付があるため「鮮度」も追える——古い言及だけが積み上がっている状態は、AIから見ると弱い。</figcaption></figure>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>見るのは3つ：<b>量・質（高DR比率）・鮮度（直近3か月の件数）</b></li><li>③でPerplexityが弱いなら、まずここの<b>量</b>を増やす。被リンク・サイテーション重視のアルゴリズム特性に直接効く</li><li>Wikipediaでの被引用は、①基礎診断B群の「Wikipediaの有無」と連動する。<b>1つの施策で2つの指標が動く</b>のでコスパが高い</li><li>競合が確保している媒体リストとのギャップ分析が、次の掲載先リストになる</li></ul></div>
+
+  <p class="src"><b>データソース：</b>Ahrefs Content Explorer（DR・公開日つき）</p>
+
+  <div class="pager"><button data-go="m-resp">前のページ<b>← ③-3 非指名プロンプト応答内容</b></button><button class="next" data-go="m-topics">次のページ<b>⑤ AI TOPICS →</b></button></div>
+</section>
+
+<!-- ================= M-TOPICS ================= -->
+<section class="page" id="p-m-topics">
+  <div class="ph">
+    <div class="kick">MONITORING ／ ⑤ AI TOPICS</div>
+    <h1>⑤ AI TOPICS</h1>
+    <p class="sub">主要AIの動向・利用者数・機能変遷。数値の変動が自社要因か環境要因かを切り分けるための地図です。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>LLMOは<b>「相手（AI）の仕様が毎月変わる」</b>領域です。あるLLMが検索機能を強化した、引用の出し方を変えた、日本での利用者が急増した——こうした変化は、自社の指標に直接影響します。<br>それを知らずに「今月は数字が落ちた＝施策が失敗した」と判断してしまうのを防ぐために、環境側の情報を同じダッシュボードに置いています。定例で「なぜ動いたのか」を説明するときの材料でもあります。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">シート</th><th>内容</th></tr>
+    <tr><td class="i">⑤-1 主要AIニュース</td><td>AI別・年別・カテゴリ別にフィルタできるニュース一覧（自動収集）。プロダクト発表／新機能／その他で分類</td></tr>
+    <tr><td class="i">⑤-2 主要AI利用者数推移</td><td>主要AIプロダクトのオーガニックトラフィック月次推移。日本国内／グローバルの切り替えつき</td></tr>
+    <tr><td class="i">⑤-3 機能アップデート変遷</td><td>「プロダクト発表」「新機能」を抽出し、AI別に横軸時系列でプロット。ドットにホバーで詳細</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">⑤-1 主要AIニュース</span><span class="z">クリックで拡大</span></div><img src="mon-topics.webp" alt="主要AIニュース一覧" loading="lazy"></div>
+    <figcaption>年・AI・カテゴリでフィルタ可能。自社事例では197件のAIニュースを収集（2024-01〜2026-07）。</figcaption></figure>
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">⑤-2 主要AI利用者数推移</span><span class="z">拡大</span></div><img src="mon-usage.webp" alt="主要AI利用者数推移" loading="lazy"></div>
+      <figcaption>計測対象を4LLMに絞っている根拠にもなる。シェアが動けば計測対象も見直す。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">⑤-3 機能アップデート変遷</span><span class="z">拡大</span></div><img src="mon-timeline.webp" alt="機能アップデートの時系列タイムライン" loading="lazy"></div>
+      <figcaption>OpenAI / Anthropic / Google / Microsoft / Perplexity / Meta / xAI / Mistral / DeepSeek / 国内AI をAI別に時系列プロット。</figcaption></figure>
+  </div>
+
+  <div class="talk"><div class="k">監視しておきたい前提リスク</div>
+    <ul><li><b>広告の参入：</b>2026年2月にChatGPT内で広告テストが開始。中期的にオーガニック／第三者情報の効きが削られる可能性</li><li><b>最適化の一般化：</b>基準づくり（ルールメイク）も全社が最適化すれば差は縮む。だからこそ先手で問いの入口を押さえる</li><li><b>AIだけで完結しない：</b>想起は重要だが、人の検証・社内合意・既存の信頼も同じくらい重要（Gartner：2030年に75%が人を重視）</li></ul></div>
+
+  <p class="src"><b>データソース：</b>AIニュースの自動収集 ／ Ahrefs（主要AIプロダクトのオーガニックトラフィック）</p>
+
+  <div class="pager"><button data-go="m-cit">前のページ<b>← ④ サイテーション</b></button><button class="next" data-go="s-overview">次のページ<b>Strategy シート構成 →</b></button></div>
+</section>
+
+<!-- ================= S0 ================= -->
+<section class="page" id="p-s-overview">
+  <div class="ph">
+    <div class="kick">② DASHBOARD / STRATEGY</div>
+    <h1>Strategy のシート構成とペルソナ設計</h1>
+    <p class="sub">3つのペルソナ × 5シート ＋ IDEAナレッジ2シート。「誰にとっての選ばれ方か」で章立てされています。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜペルソナで割るのか</div>
+    <p>同じ購買の中に、役割ごとに別の問いが並ぶからです。現場担当・部門長・情シス・経営層は、それぞれ違う観点でAIに相談し、AIも相手によって違う基準・違う企業を推薦します。<b>「うちはAIに何と言われているか」は、聞く人によって答えが変わる</b>——だからペルソナ単位で分析します。<br>ペルソナ数は3が標準です。増やすほど -2 の実応答取得（1ペルソナあたり9プロンプト×4LLM）と分析工数が線形に増えるため、まず主要3つから始めるのが実務的です。</p></div>
+
+  <figure style="max-width:420px"><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">実際のサイドバー</span><span class="z">クリックで拡大</span></div><img src="str-sidebar.webp" alt="Strategyのサイドバー" loading="lazy"></div>
+    <figcaption>ペルソナA／B／C それぞれに -1〜-5 の5シート。加えて④IDEAナレッジが2シート。</figcaption></figure>
+
+  <h2>ペルソナ設計の例（自社事例）</h2>
+  <table>
+    <tr><th style="width:70px"></th><th style="width:250px">ペルソナ</th><th>抱えている痛み</th></tr>
+    <tr><td class="i">A</td><td class="i">新カテゴリSaaS/IT マーケ責任者<br><span style="font-weight:400;color:var(--ink3)">認知ゼロからのルールメイク</span></td><td>市場もAIも自社カテゴリを知らない。検索ボリュームが育っていないためSEOもリスティングも効きにくい</td></tr>
+    <tr><td class="i">B</td><td class="i">業界広報／PRマネージャー<br><span style="font-weight:400;color:var(--ink3)">権威性とメディア露出</span></td><td>自社だけでは“メディアに刺さる切り口”が作れず、記事化率も権威性も上がらない</td></tr>
+    <tr><td class="i">C</td><td class="i">BtoBマーケ／営業責任者<br><span style="font-weight:400;color:var(--ink3)">リードと営業エビデンス・ROI</span></td><td>リードの枯渇、営業エビデンス不足、施策ROIの不透明さ</td></tr>
+  </table>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">ペルソナB のイメージ</span><span class="z">拡大</span></div><img src="str-B1-persona.webp" alt="ペルソナBのイメージ" loading="lazy"></div>
+      <figcaption>ペルソナBは広報・PR視点。「メディアに刺さる切り口が作れない」という痛みから設計されている。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">ペルソナC のイメージ</span><span class="z">拡大</span></div><img src="str-C1-persona.webp" alt="ペルソナCのイメージ" loading="lazy"></div>
+      <figcaption>ペルソナCはマーケ・営業視点。同じサービスでも、AIに聞く問いも評価軸もまったく変わる。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">ペルソナB の強みサマリ</span><span class="z">拡大</span></div><img src="str-B1-summary.webp" alt="ペルソナBの強みサマリ" loading="lazy"></div>
+      <figcaption>同じ会社の強みでも、Bに刺さる言い方に翻訳される。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">ペルソナC の強みサマリ</span><span class="z">拡大</span></div><img src="str-C1-summary.webp" alt="ペルソナCの強みサマリ" loading="lazy"></div>
+      <figcaption>Cではリード・営業エビデンス・ROIの語彙に置き換わる。<b>この差が、ペルソナを分ける理由そのもの。</b></figcaption></figure>
+  </div>
+
+  <h2>1ペルソナあたりの5シート</h2>
+  <table>
+    <tr><th style="width:62px">No.</th><th style="width:220px">シート</th><th>役割</th></tr>
+    <tr><td class="i">-1</td><td class="i">強みの言語化とRTB</td><td>AIが認識している強みを棚卸しし、各強みの証拠（RTB）と引用状況を「情報十分／要強化」で判定する</td></tr>
+    <tr><td class="i">-2</td><td class="i">LLMの推薦基準と推薦企業</td><td>失敗軸／選定軸／おすすめ軸の3方向 × 3プロンプト × 4LLM で実応答を取得し、AIの判断基準を抽出する</td></tr>
+    <tr><td class="i">-3</td><td class="i">AI認知マッピング</td><td>抽出した基準を「AI認知の強弱 × 自社の強み」の4象限に置き、空白＝ルールメイク本命領域を特定する</td></tr>
+    <tr><td class="i">-4</td><td class="i">施策リスト</td><td>空白を埋めるための調査企画案・コンテンツ案・RTB強化案。発注できる粒度まで落とす</td></tr>
+    <tr><td class="i">-5</td><td class="i">ボイラープレート／リード文</td><td>第三者メディアに最も転載される「自己紹介文」を、このペルソナ向けに最適化する</td></tr>
+  </table>
+  <p class="lead">この5枚は、<b>「現状把握 → AIの基準を知る → 空白を見つける → 打ち手にする → 発信の型を直す」</b>という一本の流れになっています。上から順に読めば結論に着きます。</p>
+
+  <div class="pager"><button data-go="m-topics">前のページ<b>← ⑤ AI TOPICS</b></button><button class="next" data-go="s-p1">次のページ<b>-1 強みの言語化とRTB →</b></button></div>
+</section>
+
+<!-- ================= S-P1 ================= -->
+<section class="page" id="p-s-p1">
+  <div class="ph">
+    <div class="kick">STRATEGY ／ ペルソナ別</div>
+    <h1>-1 強みの言語化とRTB</h1>
+    <p class="sub">「自社が言いたい強み」ではなく「AIが認識している強み」から始める。各強みに証拠を紐づけ、足りないものにフラグを立てます。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>多くの企業は自社の強みを言えます。しかし<b>AIが同じように認識しているかは別問題</b>です。強みがあってもRTB（証拠）が第三者情報として存在していなければ、AIは語れません。<br>このシートは、強み1つひとつに「証拠はあるか」「その証拠は外部から参照できる形か」「実際にAIが引用しているか」を突き合わせ、<b>穴を可視化する</b>ためのものです。ここで「要強化」がついた項目が、そのまま -4 施策リストの「RTB強化」に流れます。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:210px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">ペルソナイメージ</td><td>属性（年齢・業種・役割・志向）と、そのペルソナの一人称の悩み。「何に困ってAIに相談するのか」を具体化する</td></tr>
+    <tr><td class="i">サマリ：ペルソナにとっての強みの価値</td><td>そのペルソナの本質的な痛みと、自社の強みがなぜそこに効くのかを数行で言語化</td></tr>
+    <tr><td class="i">強みの言語化</td><td>強みをカード化。「AIが認知・認識している強み」の詳細と、ペルソナにとっての価値をセットで記述</td></tr>
+    <tr><td class="i">強みのRTBと引用元</td><td>各強みに対して、RTB（証拠）／<b>情報十分・要強化のフラグ</b>／引用元URL／実際のAI回答からの引用 を並記</td></tr>
+  </table>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">ペルソナイメージ</span><span class="z">拡大</span></div><img src="str-A1-persona.webp" alt="ペルソナイメージ" loading="lazy"></div>
+      <figcaption>属性の羅列ではなく、一人称の悩みで書く。「ChatGPTやGeminiに聞いても、出てくるのは大手や既存カテゴリの会社ばかり」のような具体性。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">サマリ：強みの価値</span><span class="z">拡大</span></div><img src="str-A1-summary.webp" alt="強みの価値サマリ" loading="lazy"></div>
+      <figcaption>「痛み → なぜ自社の強みが効くのか → 何に翻訳されるのか」を数行で。</figcaption></figure>
+  </div>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">強みの言語化</span><span class="z">クリックで拡大</span></div><img src="str-A1-strengths.webp" alt="強みの言語化カード" loading="lazy"></div>
+    <figcaption>強みごとにカード。ペルソナが変われば同じ会社でも並ぶ強みの順序が変わる。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">強みのRTBと引用元</span><span class="z">クリックで拡大</span></div><img src="str-A1-rtb.webp" alt="強みのRTBと引用元" loading="lazy"></div>
+    <figcaption>「情報十分＝そのまま使える／要強化＝LLMO文脈で裏付けを増やしたい」の2値でフラグ。下部には<b>実際のAI回答からの引用</b>が載るので、主張とAIの認識のギャップが一目で分かる。</figcaption></figure>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>「要強化」の数が、そのペルソナにおける<b>情報の穴の大きさ</b></li><li>引用元が自社サイトばかりなら危険信号。第三者情報でのRTBを作りにいく</li><li>AI回答の引用欄が空のままの強みは、<b>まだAIに届いていない</b>ということ</li></ul></div>
+
+  <p class="src"><b>データソース：</b>自社の一次調査・実績データ／サービスサイト／Ahrefs Brand Radar の実応答（27プロンプト × 4LLM）</p>
+
+  <div class="pager"><button data-go="s-overview">前のページ<b>← Strategy シート構成</b></button><button class="next" data-go="s-p2">次のページ<b>-2 LLMの推薦基準と推薦企業 →</b></button></div>
+</section>
+
+<!-- ================= S-P2 ================= -->
+<section class="page" id="p-s-p2">
+  <div class="ph">
+    <div class="kick">STRATEGY ／ ペルソナ別</div>
+    <h1>-2 LLMの推薦基準と推薦企業</h1>
+    <p class="sub">失敗軸／選定軸／おすすめ軸の3方向から聞き、AIが「何を基準に、誰を推しているか」を取り出します。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜ3方向から聞くのか</div>
+    <p>「おすすめは？」だけを聞いても、表層の企業名リストしか取れません。欲しいのは<b>その裏にある判断基準</b>です。そこで3方向から角度を変えて聞きます。</p>
+    <ul style="margin-bottom:0">
+      <li><b>A 失敗軸</b>「よくある失敗パターンは？」→ AIが挙げる失敗は、そのまま判断基準の裏返しになる</li>
+      <li><b>B 選定軸</b>「何を見て選ぶべき？」→ AIが前面化している選定基準そのもの</li>
+      <li><b>C おすすめ軸</b>「誰がおすすめ？」→ その基準のもとで実際に推薦されている企業群</li>
+    </ul>
+  </div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:210px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">全体総括</td><td>9プロンプト×4LLMの実応答を分析し、自社が何回・どの軸で言及されたか、併記された競合、AIが挙げた選定軸、<b>まだ前面化していない軸（＝ルールメイクの余地）</b>を明記</td></tr>
+    <tr><td class="i">A 失敗軸（3プロンプト）</td><td>AIが繰り返し挙げる失敗パターンの要約と、各プロンプトの4LLM応答（言及有無＋全文）</td></tr>
+    <tr><td class="i">B 選定軸（3プロンプト）</td><td>AIが判断に用いた基準の要約と、各プロンプトの4LLM応答</td></tr>
+    <tr><td class="i">C おすすめ軸（3プロンプト）</td><td>推薦時にAIが重視した要素の要約と、実際に推薦された企業リスト</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">全体総括</span><span class="z">クリックで拡大</span></div><img src="str-A2-overview.webp" alt="推薦基準の全体総括" loading="lazy"></div>
+    <figcaption>ここが -3 マッピングの入力になる。<b>「一方、◯◯という軸はまだ選定基準として前面化していない。ここを言語化・実績化して“新しい物差し”を立てるのがルールメイクの最大余地」</b>——という結論まで書き切るのがポイント。</figcaption></figure>
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">A 失敗軸</span><span class="z">拡大</span></div><img src="str-A2-fail.webp" alt="失敗軸のプロンプトと応答" loading="lazy"></div>
+      <figcaption>「調査会社に頼むとPR設計が甘く、PR会社に頼むと調査設計が甘い」——AIが挙げる失敗は、そのまま選定基準の裏返し。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">B 選定軸</span><span class="z">拡大</span></div><img src="str-A2-select.webp" alt="選定軸のプロンプトと応答" loading="lazy"></div>
+      <figcaption>AIが実際に使っている基準を列挙。自社の強みと一致する軸／しない軸を仕分ける。</figcaption></figure>
+  </div>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">C おすすめ軸</span><span class="z">クリックで拡大</span></div><img src="str-A2-reco.webp" alt="おすすめ軸のプロンプトと応答" loading="lazy"></div>
+    <figcaption>推薦企業とその理由。Monitoring ③-2 の競合セットを決める根拠にもなる。</figcaption></figure>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>3軸を突き合わせると、<b>AIの評価関数がだいたい見える</b>。失敗軸で挙がる項目は、選定軸に必ず対応がある</li><li>自社が「おすすめ軸」で挙がっていても、「選定軸」に自社の強みが入っていなければ<b>たまたま挙がっているだけ</b>。持続しない</li><li>狙うのは、選定軸そのものを書き換えること。そのための材料がこのシート</li></ul></div>
+
+  <p class="src"><b>データソース：</b>Ahrefs Brand Radar（3軸 × 3プロンプト × 4LLM ＝ 1ペルソナあたり36セル）</p>
+
+  <div class="pager"><button data-go="s-p1">前のページ<b>← -1 強みの言語化とRTB</b></button><button class="next" data-go="s-p3">次のページ<b>-3 AI認知マッピング →</b></button></div>
+</section>
+
+<!-- ================= S-P3 ================= -->
+<section class="page" id="p-s-p3">
+  <div class="ph">
+    <div class="kick">STRATEGY ／ ペルソナ別</div>
+    <h1>-3 AI認知マッピング</h1>
+    <p class="sub">AIの選定軸と自社の強みを重ね、「AI認知が弱く、自社が強い」空白を特定します。Strategy の結論にあたるシートです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>-2 で取り出した選定軸をそのまま眺めても、次の一手は決まりません。<b>「どこを取りに行くべきか」は、AI側の認知と自社側の強みの掛け算で決まる</b>からです。<br>すでにAIが強く認知していて自社も強い領域は、維持と反復露出で足ります。AIが強く認知していて自社が弱い領域は、追従コストが高い。狙うべきは<b>AI認知が弱く、自社が強い領域</b>——競合がまだ言語化しておらず、自社には根拠がある。ここに新しい物差しを立てるのがルールメイクです。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:210px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">AI認知サマリ</td><td>-2 で抽出した選定軸を「どのLLMがその軸を持っているか」で3列に分類（両方／片方のみ／もう片方のみ）。各軸に紐づく企業名も併記</td></tr>
+    <tr><td class="i">空白の明示</td><td>「どのLLMも前面化していない軸」を1行で名指しし、なぜそれが自社にとって本命なのかを記述</td></tr>
+    <tr><td class="i">AI認知マッピング（4象限）</td><td>縦軸＝自社の強み（上=強／下=弱）、横軸＝AI認知の強弱（左=弱／右=強）。各象限に具体的な軸を配置し、左上に★ルールメイク本命のラベル</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">AI認知サマリ</span><span class="z">クリックで拡大</span></div><img src="str-A3-summary.webp" alt="AI認知サマリ" loading="lazy"></div>
+    <figcaption>「業界共通認識」「特定LLMのみが持つ軸」でタグ分けし、それぞれに紐づく企業名を出す。LLMごとの評価関数の違いがここで見える。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">AI認知マッピング — 4象限</span><span class="z">クリックで拡大</span></div><img src="str-A3-quadrant.webp" alt="AI認知マッピングの4象限" loading="lazy"></div>
+    <figcaption><b>次に何に投資するかが、この1枚で決まります。</b>左上（AI認知 弱 × 自社 強）＝★ルールメイク本命。右上＝維持・反復露出で強化。右下＝競合が認知を獲得済みで追従・差別化が必要。左下＝優先度低。</figcaption></figure>
+
+  <h3>4象限の読み方</h3>
+  <table>
+    <tr><th style="width:180px">象限</th><th>意味</th><th style="width:230px">とるべき打ち手</th></tr>
+    <tr><td class="i">AI認知 弱 × 自社 強<br><span style="font-weight:400;color:var(--warn)">★ルールメイク本命</span></td><td>自社に根拠があるのに、AIがまだ選定軸として使っていない</td><td>調査で「新しい物差し」を定義し、第三者メディアで発信して軸ごと作りにいく</td></tr>
+    <tr><td class="i">AI認知 強 × 自社 強</td><td>すでにLLMに一部定着している</td><td>維持・反復露出で強化。守りの領域</td></tr>
+    <tr><td class="i">AI認知 強 × 自社 弱</td><td>競合（特に規模・物量型）が認知を獲得済み</td><td>正面から追わず、差別化するか土俵をずらす</td></tr>
+    <tr><td class="i">AI認知 弱 × 自社 弱</td><td>競合も弱いが、投資リターンも小さい</td><td>優先度低。当面は着手しない</td></tr>
+  </table>
+
+  <div class="talk"><div class="k">説明のポイント</div>
+    このシートは、Monitoring ③-2 のマトリクスと対になっています。<b>③-2が「どこで負けているか（現象）」、-3が「なぜ負けているか／どこを取るか（構造）」。</b>営業説明では、この2枚を並べて見せると腹落ちが早いです。</div>
+
+  <div class="pager"><button data-go="s-p2">前のページ<b>← -2 LLMの推薦基準と推薦企業</b></button><button class="next" data-go="s-p4">次のページ<b>-4 施策リスト →</b></button></div>
+</section>
+
+<!-- ================= S-P4 ================= -->
+<section class="page" id="p-s-p4">
+  <div class="ph">
+    <div class="kick">STRATEGY ／ ペルソナ別</div>
+    <h1>-4 施策リスト</h1>
+    <p class="sub">マッピングで見つけた空白を、そのまま発注できる調査企画案に落とすシート。ルールメイクの5ステップがフォーマットになっています。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>分析の出口が「示唆」で止まると、実行されません。ここでは、ルールメイクの設計手順（VS構造 → 置きたい基準／表出させたい課題 → 社会的関心ブリッジ → 設問 → プロンプト逆算）をそのまま入力欄にしてあります。<b>埋まっている＝企画として成立している</b>という状態を作るのが目的です。</p></div>
+
+  <h2>3つの系統</h2>
+  <table>
+    <tr><th style="width:230px">系統</th><th>内容</th></tr>
+    <tr><td class="i">① IDEA ルールメイク<br>（調査企画案）</td><td>1企画ごとに、<b>型</b>（型①基準提示／型②課題表出）・<b>VS構造</b>・<b>置く基準／表出させる課題</b>・<b>設問パターン</b>・<b>狙う見出し数字</b>・<b>社会的関心ブリッジ</b>・<b>プロンプト逆算</b>を記載</td></tr>
+    <tr><td class="i">② IDEA コンテンツマーケティング</td><td>調査を起点に、自社サイト側で作るべきコンテンツ（比較記事・FAQ・事例・用語解説など）を、狙うプロンプトとセットで定義</td></tr>
+    <tr><td class="i">③ RTB強化</td><td>-1 で「要強化」がついた強みに対して、証拠をどう作り・どこに載せるかの具体アクション</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">① IDEA ルールメイク（調査企画案）</span><span class="z">クリックで拡大</span></div><img src="str-A4-rulemake.webp" alt="ルールメイク調査企画案" loading="lazy"></div>
+    <figcaption>設問パターンは「認知ギャップ型」「実態と理想のズレ型」「放置リスク型」「立場間ギャップ型」「重視点ランキング型」「後悔・失敗体験型」「選び直すなら型」から選ぶ。見出し数字も先に決める（「◯割が“AIに存在を知られていない”」）。</figcaption></figure>
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">② IDEA コンテンツマーケティング</span><span class="z">拡大</span></div><img src="str-A4-content.webp" alt="コンテンツマーケティング施策" loading="lazy"></div>
+      <figcaption>自社サイト側の打ち手。二層モデルの「関連性レイヤー」に対応する。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">③ RTB強化</span><span class="z">拡大</span></div><img src="str-A4-rtb.webp" alt="RTB強化施策" loading="lazy"></div>
+      <figcaption>-1 の「要強化」フラグと1対1で対応。証拠づくりを積み残さないための一覧。</figcaption></figure>
+  </div>
+
+  <div class="talk"><div class="k">説明のポイント</div>
+    「分析はいいから、で何をやるんですか？」に答えるシートです。<b>プロンプト逆算の欄があることで、施策と計測（Monitoring ③）が同じ言葉でつながっている</b>ことを示せます。企画が通ったら、そのプロンプトを翌月の計測対象に追加します。</div>
+
+  <div class="pager"><button data-go="s-p3">前のページ<b>← -3 AI認知マッピング</b></button><button class="next" data-go="s-p5">次のページ<b>-5 ボイラープレート/リード文 →</b></button></div>
+</section>
+
+<!-- ================= S-P5 ================= -->
+<section class="page" id="p-s-p5">
+  <div class="ph">
+    <div class="kick">STRATEGY ／ ペルソナ別</div>
+    <h1>-5 ボイラープレート／リード文</h1>
+    <p class="sub">プレスリリースの定型文と会社概要は、AIが最も多く読む「自己紹介」です。そこをペルソナ最適化します。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>ボイラープレート（リリース末尾の会社紹介定型文）は、配信のたびに第三者メディアへそのまま転載されます。つまり<b>Web上で最も多くコピーされる自社の説明文</b>であり、AIが自社を語るときの下敷きになります。ここが「顧客が知りたいコンテンツ制作を強みとしています」のような一般的な文言のままだと、AIも一般的な説明しかできません。<br>逆にここを直すと、次に配信するリリースから効き始めます。<b>コストがほぼゼロで、効果が最も早い施策</b>です。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">3観点 × 現状／改善案／改善点</td><td>ボイラープレート／リード文／会社概要 の3観点それぞれについて、<b>現状（実際の掲載画面キャプチャつき）→ 改善案（そのまま差し替えられる文章）→ 改善点（なぜそう変えるのかの意図）</b></td></tr>
+    <tr><td class="i">継続モニタリング</td><td>いつ・どこを・どう変えたかの変更履歴。差し替え後にAI側の記述が変わったかを追える</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">3観点 × 現状／改善案／改善点</span><span class="z">クリックで拡大</span></div><img src="str-A5-boiler.webp" alt="ボイラープレートの現状と改善案" loading="lazy"></div>
+    <figcaption>左に実際の掲載画面、右に改善案。改善案は「調査PRで“新カテゴリの物差し”そのものを設計し、AIに引用される一次データをつくる◯◯」のように、<b>-3 で特定した軸を文面に埋め込む</b>形で書く。</figcaption></figure>
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">継続モニタリング</span><span class="z">クリックで拡大</span></div><img src="str-A5-monitor.webp" alt="ボイラープレートの変更履歴" loading="lazy"></div>
+    <figcaption>変更履歴を残すことで、「いつ直したか」と「AI側の記述がいつ変わったか」を突き合わせられる。</figcaption></figure>
+
+  <div class="talk"><div class="k">説明のポイント</div>
+    <ul><li>ペルソナごとに最適文言が変わるため、A／B／C で別々に用意する</li><li>実行コストが最も低い施策なので、<b>導入直後の“最初の一手”</b>として提案しやすい</li><li>数値実績（支援社数・調査件数・年数）を必ず含める。AIは数値を引用しやすい</li></ul></div>
+
+  <div class="pager"><button data-go="s-p4">前のページ<b>← -4 施策リスト</b></button><button class="next" data-go="s-k1">次のページ<b>④-1 実施施策 / 施策結果 →</b></button></div>
+</section>
+
+<!-- ================= S-K1 ================= -->
+<section class="page" id="p-s-k1">
+  <div class="ph">
+    <div class="kick">STRATEGY ／ ④ IDEAナレッジ</div>
+    <h1>④-1 実施施策 / 施策結果</h1>
+    <p class="sub">打った施策が、AI側にどう反映されたかを施策単位で追跡します。効果測定を「掲載件数」ではなくAIの変化で定義するシートです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>調査PRの効果測定は、従来「メディア掲載件数」で語られてきました。しかしLLMOの文脈では、<b>掲載されたかどうかより、AIに引用されたかどうか</b>が重要です。<br>このシートは施策ごとに、(1) 発信内容と主要数値、(2) それがサイテーションに現れたか、(3) 指名・非指名プロンプトの応答に出現したか、(4) 選定基準の一次ソースとして推論に組み込まれたか——を追い、Monitoring 側の数字と突き合わせます。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:230px">ブロック</th><th>内容</th></tr>
+    <tr><td class="i">施策タブ</td><td>実施した施策を横並びタブで切り替え（自社事例では11施策を蓄積）</td></tr>
+    <tr><td class="i">施策概要</td><td>施策名／リリース日と配信先／リリース全文リンク／調査概要（対象・有効回答数・期間・調査主体）／施策目的</td></tr>
+    <tr><td class="i">調査結果 — 主要数値</td><td>公表値をカードで提示し、それぞれが<b>自社の強みのどれと接続するか</b>を紐づけて表示</td></tr>
+    <tr><td class="i">施策結果 — LLMへの反映状況</td><td>現時点の判定／被引用（サイテーション）／指名・非指名プロンプト／AIの推論・選定基準への影響／測定の継続方針 の5ブロック</td></tr>
+  </table>
+
+  <div class="figs">
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">施策タブ</span><span class="z">拡大</span></div><img src="str-K-tabs.webp" alt="施策タブ" loading="lazy"></div>
+      <figcaption>施策が増えても1シートに収まる。過去施策の振り返りがすぐできる。</figcaption></figure>
+    <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">施策概要と主要数値</span><span class="z">拡大</span></div><img src="str-K-panel.webp" alt="施策概要と主要数値" loading="lazy"></div>
+      <figcaption>公表値をカードで提示し、各数値が自社の強みのどれと接続するかまで紐づける。下部の「LLMへの反映状況」では「(1) URLが被引用に現れるか (2) 数値が応答に引用されるか (3) 言及率が伸びるか」を月次で追跡すると明記されている。</figcaption></figure>
+  </div>
+
+  <div class="talk"><div class="k">読み方のコツ</div>
+    <ul><li>反映には時間差がある。<b>「現時点では確認段階」も正しい記録</b>として残す</li><li>調査数値と自社の強みの接続が書けない施策は、そもそも設計が甘い可能性がある</li><li>ここに蓄積が溜まると、「どんな型の調査がAIに効きやすいか」の社内ナレッジになる</li></ul></div>
+
+  <div class="pager"><button data-go="s-p5">前のページ<b>← -5 ボイラープレート/リード文</b></button><button class="next" data-go="s-k2">次のページ<b>④-2 IDEAコンサルティング →</b></button></div>
+</section>
+
+<!-- ================= S-K2 ================= -->
+<section class="page" id="p-s-k2">
+  <div class="ph">
+    <div class="kick">STRATEGY ／ ④ IDEAナレッジ</div>
+    <h1>④-2 IDEAコンサルティング</h1>
+    <p class="sub">月次定例で出た気づき・意思決定・ネクストアクションを、数字の隣に残すためのシートです。</p>
+  </div>
+
+  <div class="why"><div class="k">なぜこのシートがあるのか</div>
+    <p>定例の議事録は、たいてい別ファイルに散ります。半年後に「なぜこの施策を選んだんだっけ」と辿れなくなるのが典型的な失敗です。<b>意思決定の履歴を、その根拠になった数字と同じ画面に置く</b>ことで、判断のトレーサビリティを確保します。<br>担当者が交代しても文脈が引き継がれる、という運用上の効果も大きいシートです。</p></div>
+
+  <h2>載っている項目</h2>
+  <table>
+    <tr><th style="width:150px">列</th><th>内容</th></tr>
+    <tr><td class="i">定例日</td><td>実施日</td></tr>
+    <tr><td class="i">テーマ</td><td>その回の論点（例：非指名枠の攻め方）</td></tr>
+    <tr><td class="i">気づき・示唆</td><td>データから読み取れたこと（例：ツール型が先行、PR起点が空白）</td></tr>
+    <tr><td class="i">意思決定</td><td>決めたこと（例：選定基準リリースを起案）</td></tr>
+    <tr><td class="i">ネクストアクション</td><td>次に着手すること（例：調査企画ドラフト）</td></tr>
+    <tr><td class="i">担当／期限</td><td>実行者と締切</td></tr>
+  </table>
+
+  <figure><div class="fw"><div class="fbar"><i></i><i></i><i></i><span class="l">定例ナレッジ集約テンプレート</span><span class="z">クリックで拡大</span></div><img src="str-K-consult.webp" alt="定例ナレッジ集約テンプレート" loading="lazy"></div>
+    <figcaption>初回はブランクで、定例を重ねるごとに埋まっていく。行が増えるほどダッシュボードの資産価値が上がる部分。</figcaption></figure>
+
+  <div class="pager"><button data-go="s-k1">前のページ<b>← ④-1 実施施策 / 施策結果</b></button><button class="next" data-go="ops">次のページ<b>運用フローと必要データ →</b></button></div>
+</section>
+
+<!-- ================= OPS ================= -->
+<section class="page" id="p-ops">
+  <div class="ph">
+    <div class="kick">運用・補足｜04</div>
+    <h1>運用フローと、必要なデータ・権限</h1>
+    <p class="sub">月次更新が前提の設計です。取得 → 整形 → 執筆 → ビルド の流れが決まっているため、毎月の更新コストは限定的です。</p>
+  </div>
+
+  <h2>月次サイクル</h2>
+  <table>
+    <tr><th style="width:100px">タイミング</th><th>やること</th></tr>
+    <tr><td class="i">月初</td><td>Brand Radar の指名／非指名プロンプト計測、サイテーション取得、GA4／Search Console／CRM のエクスポート</td></tr>
+    <tr><td class="i">上旬</td><td>データ整形 → Monitoring を更新。基礎診断は変化があった項目のみ再診断</td></tr>
+    <tr><td class="i">上旬</td><td>★前月との差分／実績所感を執筆。<b>ここが定例のアジェンダになる</b></td></tr>
+    <tr><td class="i">定例</td><td>Strategy の4象限を見直し、施策リストの優先順位を更新。決定事項を ④-2 に記録</td></tr>
+    <tr><td class="i">翌月</td><td>打った施策が ④-1 の追跡項目に現れたかを確認 → 月初に戻る</td></tr>
+  </table>
+
+  <h2>必要なデータソース・権限</h2>
+  <table>
+    <tr><th style="width:210px">ソース</th><th style="width:200px">何に使うか</th><th>必要な権限・準備</th></tr>
+    <tr><td class="i">Ahrefs Brand Radar</td><td>③ 推奨状況（指名・非指名 × 4LLM）／ Strategy -2 の実応答</td><td>プロンプトセットの登録（初回のみ）。以降は月次で自動計測</td></tr>
+    <tr><td class="i">Ahrefs Content Explorer</td><td>④ サイテーション（DR・公開日つき）</td><td>ブランド名・サービス名のクエリ設定</td></tr>
+    <tr><td class="i">GA4</td><td>② 流入・CV</td><td>「閲覧者」以上の権限</td></tr>
+    <tr><td class="i">Google Search Console</td><td>② 指名検索数</td><td>「制限付き」以上の権限</td></tr>
+    <tr><td class="i">CRM / MA（HubSpot 等）</td><td>② CV・企業属性</td><td>新規コンタクトのエクスポート権限。<b>フォームに認知経路設問の追加を推奨</b></td></tr>
+    <tr><td class="i">サイト実査</td><td>① 基礎診断20項目</td><td>特になし（公開情報のみで実施可能）</td></tr>
+  </table>
+
+  <h2>初期に決めること</h2>
+  <div class="grid2">
+    <div class="card"><div class="k">計測設計</div><ul style="margin-bottom:0">
+      <li>ペルソナ（標準3つ）</li><li>指名プロンプト（10件・検討フェーズ別）</li><li>非指名プロンプト（40件・分類つき）</li><li>比較する競合（5〜6社）</li><li>サイテーションを数えるブランド単位</li></ul></div>
+    <div class="card"><div class="k">運用設計</div><ul style="margin-bottom:0">
+      <li>更新頻度（標準は月次）</li><li>定例のアジェンダ（★差分シート起点）</li><li>公開範囲（noindex ＋ URL共有 が標準）</li><li>フォーム設問の追加（AI認知経路）</li><li>執筆担当（所感シート）</li></ul></div>
+  </div>
+
+  <div class="note"><b>成果物の形：</b>静的HTML1枚で完結します。BIツールのライセンスもログインも不要で、GitHub Pages 等に置くだけで共有可能。競合比較・戦略情報を含むため、通常は <code>&lt;meta robots="noindex"&gt;</code> と robots.txt で検索エンジンから除外し、URLを知る人のみが閲覧できる状態で運用します。</div>
+
+  <div class="pager"><button data-go="s-k2">前のページ<b>← ④-2 IDEAコンサルティング</b></button><button class="next" data-go="faq">次のページ<b>よくある質問 →</b></button></div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="page" id="p-faq">
+  <div class="ph">
+    <div class="kick">運用・補足｜05</div>
+    <h1>よくある質問</h1>
+    <p class="sub">商談・社内説明でよく聞かれる論点をまとめています。</p>
+  </div>
+
+  <details class="q"><summary>SEOのレポートと何が違うのですか？</summary><div class="b">SEOレポートは「検索結果での順位」を測ります。LLMO Dashboard が測るのは「AIの回答文の中に、自社が候補として登場しているか」です。AIは1位を1つ返すのではなく複数候補を並べるため、順位ではなく<b>候補入りしているか（⚫︎/▲）</b>と<b>どんな文脈で語られているか</b>が指標になります。また、AI回答の引用元の8割超が第三者メディアであるため、自社サイトの最適化だけでは動きません。サイテーション（④）を中間指標として同時に追うのはそのためです。</div></details>
+  <details class="q"><summary>プロンプトはどう設計するのですか？</summary><div class="b">検討ユーザーが実際にAIへ投げる問いを、検討フェーズごとに設計します。指名プロンプトは「基礎理解・評判／料金／競合比較／活用事例／導入フロー」など、社名を知った後に確認される論点。非指名プロンプトは「おすすめの〇〇は？」といった総合系に加え、業務課題ベースの具体的な問いを含め、分類タグを付けて40件を構成します。Strategy 側の「プロンプト逆算」（ルールメイク Step 5）と同じ言葉で設計するため、施策と計測が一直線につながります。</div></details>
+  <details class="q"><summary>AI経由の流入・CVは、どこまで正確に測れますか？</summary><div class="b">リファラベースで捕捉できるのは「AIの回答からリンクをクリックして来た」ケースだけです。実際には「AIで推奨を見て、社名で検索して来訪した」経路が相当量あります。そのため本ダッシュボードでは、(1) リファラベースのAI経由、(2) 指名検索数（GSC）の推移、(3) フォームの「当社を最初に知ったきっかけ」設問、の3つを組み合わせて実態に近づけます。<b>単一指標では過小評価になる領域</b>だという前提を、最初に共有しておくことが重要です。</div></details>
+  <details class="q"><summary>4つのLLM以外は測らないのですか？</summary><div class="b">現行は ChatGPT / Gemini / Copilot / Perplexity の4つを標準としています。日本国内の利用実態と、計測基盤の対応状況を踏まえた選択です。⑤ AI TOPICS で主要AIの利用者数推移を追っており、シェアが動けば計測対象も見直します。実際、Felo や Perplexity といった「LLM検索エンジン」カテゴリからの流入が国内でも立ち上がり始めており、この層の扱いは今後変わる前提です。</div></details>
+  <details class="q"><summary>ペルソナは3つでなければいけませんか？</summary><div class="b">3つは「同じ購買の中に、役割ごとに別の問いが並ぶ」ことを反映した標準構成です。現場担当・部門長・情シス・経営層はそれぞれ別の観点でAIに相談し、それぞれに別の根拠が要ります。プロダクトや商流によって2つでも4つでも設計可能ですが、ペルソナを増やすほど -2 の実応答取得（1ペルソナあたり9プロンプト×4LLM）と分析の工数が線形に増える点は考慮が必要です。</div></details>
+  <details class="q"><summary>効果が出るまでどれくらいかかりますか？</summary><div class="b">断定はできません。学習済みコーパスへの反映と RAG（回答時の外部探索）では時間軸が異なり、因果は厳密には未検証です。実務上は、まず<b>④サイテーション</b>が動き、次に<b>③非指名プロンプトの⚫︎/▲</b>が動き、<b>②の流入・CV</b>は遅れて効いてくる、という順序で観測されることが多い構造です。だからこそ、結果指標（②③）だけでなく中間指標（④）と基礎条件（①）を同じ画面に置き、先行指標で判断できるようにしています。</div></details>
+  <details class="q"><summary>更新は自社でできますか？</summary><div class="b">データ取得と整形の手順は決まっているため、運用に乗せることは可能です。ただし「★実績所感」と Strategy の分析部分は、数字を読んで解釈を書く工程なので、ここに一番人手がかかります。最初の数か月は伴走し、型が固まってから内製に移すという進め方が現実的です。</div></details>
+  <details class="q"><summary>環境の変化リスクはどう見ていますか？</summary><div class="b">主に3点を監視しています。(1) <b>広告の参入</b>——2026年2月に ChatGPT 内で広告テストが開始されており、中期的にオーガニック／第三者情報の効きが削られる可能性。(2) <b>最適化の一般化</b>——基準づくりも全社が最適化すれば差は縮むため、先手で問いの入口を押さえる必要がある。(3) <b>AIだけで完結しない</b>——想起は重要ですが、人の検証・社内合意・既存の信頼も同じくらい重要です（Gartner：2030年に75%が人を重視）。⑤ AI TOPICS はこの監視のためのシートでもあります。</div></details>
+
+  <h2 style="margin-top:44px">実物を見る</h2>
+  <p class="lead">IDEATECH 自社（リサピー®）版を公開しています。全シートが実データで動いているので、自社に置き換えたときの解像度が掴めます。</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn btn-p" href="https://hibiki-nabetani-ideatech.github.io/ideatech-llmo-dashboard/" target="_blank" rel="noopener">Dashboard / Monitoring ↗</a>
+    <a class="btn btn-s" href="https://hibiki-nabetani-ideatech.github.io/ideallmo-dashboard-strategy-risapy/" target="_blank" rel="noopener">Dashboard / Strategy ↗</a>
+    <a class="btn btn-s" href="https://ideatech.jp/" target="_blank" rel="noopener">IDEATECH について ↗</a>
+  </div>
+
+  <p class="src" style="margin-top:36px"><b>出典：</b>Forrester B2B Buyer調査（2025–2026）／Muck Rack「What is AI Reading?」（2026）／Ahrefs／Gartner（2025）／IDEATECH社内ナレッジ「ルールメイクとしての調査設計」「AI時代の戦い方をどう設計するか」</p>
+
+  <div class="pager"><button data-go="ops">前のページ<b>← 運用フローと必要データ</b></button><button class="next" data-go="intro">最初に戻る<b>これは何のダッシュボードか →</b></button></div>
+</section>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<div class="lb" id="lb"><span class="x">×</span><img id="lbimg" src="" alt=""></div>
+
+<script>
+(function(){
+  var CRUMB={
+    intro:["はじめに","これは何のダッシュボードか"],
+    context:["はじめに","前提：AI時代の買われ方"],
+    rulemake:["はじめに","背骨：ルールメイクの考え方"],
+    structure:["はじめに","2枚の関係と月次サイクル"],
+    "m-overview":["Monitoring","シート構成"],
+    "m-diff":["Monitoring ／ ★更新サマリ","前月との差分"],
+    "m-review":["Monitoring ／ ★更新サマリ","当月の実績所感"],
+    "m-rubric":["Monitoring ／ ①基礎診断","①-1 評点定義"],
+    "m-diag":["Monitoring ／ ①基礎診断","①-2 基礎診断（20項目）"],
+    "m-ss":["Monitoring ／ ②結果指標","②-1 流入指標 (SS)"],
+    "m-cv":["Monitoring ／ ②結果指標","②-2 コンバージョン (CV)"],
+    "m-named":["Monitoring ／ ③結果指標","③-1 指名プロンプト言及状況"],
+    "m-matrix":["Monitoring ／ ③結果指標","③-2 非指名プロンプト推奨状況"],
+    "m-resp":["Monitoring ／ ③結果指標","③-3 非指名プロンプト応答内容"],
+    "m-cit":["Monitoring ／ ④中間指標","サイテーション"],
+    "m-topics":["Monitoring ／ ⑤","AI TOPICS"],
+    "s-overview":["Strategy","シート構成とペルソナ設計"],
+    "s-p1":["Strategy ／ ペルソナ別","-1 強みの言語化とRTB"],
+    "s-p2":["Strategy ／ ペルソナ別","-2 LLMの推薦基準と推薦企業"],
+    "s-p3":["Strategy ／ ペルソナ別","-3 AI認知マッピング"],
+    "s-p4":["Strategy ／ ペルソナ別","-4 施策リスト"],
+    "s-p5":["Strategy ／ ペルソナ別","-5 ボイラープレート/リード文"],
+    "s-k1":["Strategy ／ ④IDEAナレッジ","④-1 実施施策 / 施策結果"],
+    "s-k2":["Strategy ／ ④IDEAナレッジ","④-2 IDEAコンサルティング"],
+    ops:["運用・補足","運用フローと必要データ"],
+    faq:["運用・補足","よくある質問"]
+  };
+  var btns=[].slice.call(document.querySelectorAll('.nav-btn'));
+  var crumb=document.getElementById('crumb');
+  var sb=document.getElementById('sb');
+
+  function show(id,push){
+    var el=document.getElementById('p-'+id);
+    if(!el){id='intro';el=document.getElementById('p-intro');}
+    [].forEach.call(document.querySelectorAll('.page'),function(p){p.classList.remove('on');});
+    el.classList.add('on');
+    btns.forEach(function(b){b.classList.toggle('active',b.dataset.p===id);});
+    var c=CRUMB[id]||["",""];
+    crumb.innerHTML=c[0]+'｜<b>'+c[1]+'</b>';
+    window.scrollTo(0,0);
+    sb.classList.remove('open');
+    if(push!==false && location.hash!=='#'+id){history.pushState(null,'','#'+id);}
+    var a=sb.querySelector('.nav-btn.active');
+    if(a && a.scrollIntoViewIfNeeded){a.scrollIntoViewIfNeeded();}
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.p);});});
+  [].forEach.call(document.querySelectorAll('[data-go]'),function(b){
+    b.addEventListener('click',function(){show(b.dataset.go);});
+  });
+  window.addEventListener('popstate',function(){show((location.hash||'#intro').slice(1),false);});
+  show((location.hash||'#intro').slice(1),false);
+
+  // lightbox
+  var lb=document.getElementById('lb'), lbi=document.getElementById('lbimg');
+  document.addEventListener('click',function(e){
+    var w=e.target.closest ? e.target.closest('.fw') : null;
+    if(w){var im=w.querySelector('img[src]:not([style*="none"])')||w.querySelector('img');
+      lbi.src=im.getAttribute('src'); lbi.alt=im.alt||''; lb.classList.add('on'); return;}
+    if(e.target===lb||e.target.classList.contains('x')){lb.classList.remove('on');}
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on');});
+  document.getElementById('mt').addEventListener('click',function(){sb.classList.toggle('open');});
+})();
+</script>
+</body>
+</html>
